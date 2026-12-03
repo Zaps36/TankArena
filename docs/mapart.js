@@ -313,6 +313,202 @@
       });
     },
 
+    // Panggung sirkus: karpet merah-putih menyebar dari tengah (gaya tenda sirkus).
+    circus(b, map) {
+      b.fillStyle = '#f7e6c8';
+      b.fillRect(0, 0, W, H);
+      const cx = W / 2;
+      const cy = H / 2;
+      const R = 760;
+      b.save();
+      b.translate(cx, cy);
+      for (let i = 0; i < 24; i++) {
+        b.fillStyle = i % 2 === 0 ? '#e8556f' : '#fff1dc';
+        b.beginPath();
+        b.moveTo(0, 0);
+        b.arc(0, 0, R, (i / 24) * TAU, ((i + 1) / 24) * TAU);
+        b.closePath();
+        b.fill();
+      }
+      // Cincin panggung di tengah.
+      for (const [r, fill, stroke] of [[250, '#ffd98a', '#c98b2e'], [180, '#ffe9b8', '#d79b3c']]) {
+        b.fillStyle = fill;
+        b.strokeStyle = stroke;
+        b.lineWidth = 7;
+        b.beginPath();
+        b.arc(0, 0, r, 0, TAU);
+        b.fill();
+        b.stroke();
+      }
+      b.restore();
+      // Serbuk gergaji dan confetti di lantai.
+      scatter(map, 61, 150, 8, (x, y, r1, r2) => {
+        if (r1 < 0.45) {
+          b.fillStyle = 'rgba(190, 150, 95, .45)';
+          b.beginPath();
+          b.ellipse(x, y, 2 + r2 * 2, 1.5 + r2, r1 * 4, 0, TAU);
+          b.fill();
+        } else {
+          const colors = ['#3fa9ff', '#4cd964', '#ffd23f', '#a66bff', '#ff7ac6'];
+          b.fillStyle = colors[Math.floor(r2 * colors.length)];
+          b.save();
+          b.translate(x, y);
+          b.rotate(r1 * TAU);
+          b.fillRect(-3.5, -1.8, 7, 3.6);
+          b.restore();
+        }
+      });
+      // Tiang tenda dan bendera di empat sudut.
+      for (const [px, py] of [[52, 52], [W - 52, 52], [52, H - 52], [W - 52, H - 52]]) {
+        b.fillStyle = '#c0452f';
+        b.strokeStyle = INK;
+        b.lineWidth = 4;
+        rr(b, px - 7, py - 34, 14, 68, 7);
+        b.fill();
+        b.stroke();
+        b.fillStyle = '#ffd23f';
+        b.beginPath();
+        b.moveTo(px + 6, py - 34);
+        b.lineTo(px + 40, py - 22);
+        b.lineTo(px + 6, py - 10);
+        b.closePath();
+        b.fill();
+        b.stroke();
+      }
+    },
+
+    // Taman labirin: rumput gelap petak-petak dengan jalur kerikil terang.
+    maze(b, map) {
+      checker(b, '#2f6b4a', '#2a6243', 50);
+      // Jalur kerikil mengikuti sela antar tembok.
+      b.fillStyle = 'rgba(221, 206, 170, .32)';
+      for (let x = 0; x < W; x += 125) b.fillRect(x + 52, 0, 22, H);
+      for (let y = 0; y < H; y += 115) b.fillRect(0, y + 46, W, 22);
+      scatter(map, 71, 120, 8, (x, y, r1, r2) => {
+        if (r1 < 0.55) {
+          b.fillStyle = 'rgba(255, 255, 255, .22)';
+          b.beginPath();
+          b.arc(x, y, 1.6 + r2 * 2, 0, TAU);
+          b.fill();
+        } else {
+          b.strokeStyle = 'rgba(126, 196, 130, .5)';
+          b.lineWidth = 2;
+          b.lineCap = 'round';
+          b.beginPath();
+          b.moveTo(x - 4, y + 3);
+          b.lineTo(x, y - 5);
+          b.lineTo(x + 4, y + 3);
+          b.stroke();
+        }
+      });
+      // Air mancur kecil di tengah labirin sebagai penanda arah.
+      const cx = W / 2;
+      const cy = H / 2;
+      b.fillStyle = '#9fb8c8';
+      b.strokeStyle = INK;
+      b.lineWidth = 5;
+      b.beginPath();
+      b.arc(cx, cy, 52, 0, TAU);
+      b.fill();
+      b.stroke();
+      b.fillStyle = '#5fc6e8';
+      b.beginPath();
+      b.arc(cx, cy, 40, 0, TAU);
+      b.fill();
+      b.fillStyle = 'rgba(255,255,255,.4)';
+      b.beginPath();
+      b.ellipse(cx - 12, cy - 12, 14, 8, -0.5, 0, TAU);
+      b.fill();
+    },
+
+    // Dek kapal: papan kayu memanjang, garis air di tepi.
+    pirate(b, map) {
+      const g = b.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#b07a44');
+      g.addColorStop(0.5, '#a06d3b');
+      g.addColorStop(1, '#8f5f33');
+      b.fillStyle = g;
+      b.fillRect(0, 0, W, H);
+      // Papan dek dengan garis dan paku.
+      for (let y = 0; y < H; y += 46) {
+        b.fillStyle = (y / 46) % 2 === 0 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)';
+        b.fillRect(0, y, W, 46);
+        b.strokeStyle = 'rgba(70, 40, 18, .55)';
+        b.lineWidth = 3;
+        b.beginPath();
+        b.moveTo(0, y);
+        b.lineTo(W, y);
+        b.stroke();
+        // Sambungan papan.
+        const off = (y / 46) % 2 === 0 ? 0 : 125;
+        b.lineWidth = 2;
+        for (let x = off; x < W; x += 250) {
+          b.beginPath();
+          b.moveTo(x, y);
+          b.lineTo(x, y + 46);
+          b.stroke();
+        }
+        b.fillStyle = 'rgba(60, 34, 14, .5)';
+        for (let x = off + 12; x < W; x += 250) {
+          for (const dy of [9, 37]) {
+            b.beginPath();
+            b.arc(x, y + dy, 2.4, 0, TAU);
+            b.fill();
+          }
+        }
+      }
+      // Serat kayu.
+      scatter(map, 83, 60, 10, (x, y, r1) => {
+        b.strokeStyle = 'rgba(70, 40, 18, .3)';
+        b.lineWidth = 2;
+        b.beginPath();
+        b.moveTo(x - 20, y);
+        b.quadraticCurveTo(x, y + (r1 - 0.5) * 10, x + 20, y);
+        b.stroke();
+      });
+      // Tali tambang melingkar sebagai hiasan sudut.
+      for (const [px, py] of [[66, 220], [W - 66, 480]]) {
+        b.strokeStyle = '#d8b981';
+        b.lineWidth = 7;
+        for (let k = 0; k < 3; k++) {
+          b.beginPath();
+          b.arc(px, py, 14 + k * 8, 0, TAU);
+          b.stroke();
+        }
+        b.strokeStyle = 'rgba(90, 60, 25, .5)';
+        b.lineWidth = 2;
+        for (let k = 0; k < 3; k++) {
+          b.beginPath();
+          b.arc(px, py, 14 + k * 8, 0, TAU);
+          b.stroke();
+        }
+      }
+      // Laut di tepi arena.
+      b.save();
+      b.beginPath();
+      b.rect(0, 0, W, 26);
+      b.rect(0, H - 26, W, 26);
+      b.rect(0, 0, 26, H);
+      b.rect(W - 26, 0, 26, H);
+      b.clip();
+      const sea = b.createLinearGradient(0, 0, 0, H);
+      sea.addColorStop(0, '#2a7fb8');
+      sea.addColorStop(1, '#1f628f');
+      b.fillStyle = sea;
+      b.fillRect(0, 0, W, H);
+      b.strokeStyle = 'rgba(255,255,255,.4)';
+      b.lineWidth = 3;
+      for (let i = 0; i < 46; i++) {
+        const x = (i * 97) % W;
+        const y = (i * 53) % H;
+        b.beginPath();
+        b.moveTo(x - 8, y);
+        b.quadraticCurveTo(x, y - 4, x + 8, y);
+        b.stroke();
+      }
+      b.restore();
+    },
+
     temple(b, map) {
       // Ubin batu berlumut.
       for (let y = 0; y < H; y += 50) {
@@ -748,6 +944,261 @@
       b.fill();
     },
 
+    // --- Sirkus ---
+    podium(b, o) {
+      shadowRect(b, o, 12);
+      b.fillStyle = '#e8556f';
+      b.strokeStyle = INK;
+      b.lineWidth = 4;
+      rr(b, o.x, o.y, o.w, o.h, 12);
+      b.fill();
+      b.save();
+      rr(b, o.x, o.y, o.w, o.h, 12);
+      b.clip();
+      // Garis vertikal merah-putih.
+      b.fillStyle = '#fff1dc';
+      const s = o.w / 4;
+      for (let x = o.x; x < o.x + o.w; x += s * 2) b.fillRect(x + s, o.y, s, o.h);
+      // Pita emas di atas dan bawah.
+      b.fillStyle = '#ffd23f';
+      b.fillRect(o.x, o.y, o.w, 9);
+      b.fillRect(o.x, o.y + o.h - 9, o.w, 9);
+      b.restore();
+      rr(b, o.x, o.y, o.w, o.h, 12);
+      b.stroke();
+      // Bintang di tengah podium.
+      const cx = o.x + o.w / 2;
+      const cy = o.y + o.h / 2;
+      b.fillStyle = '#ffd23f';
+      b.strokeStyle = INK;
+      b.lineWidth = 3;
+      b.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * TAU - Math.PI / 2;
+        const r = i % 2 === 0 ? 18 : 8;
+        i ? b.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : b.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      b.closePath();
+      b.fill();
+      b.stroke();
+    },
+
+    barrier(b, o) {
+      shadowRect(b, o, 8);
+      b.fillStyle = '#fff1dc';
+      b.strokeStyle = INK;
+      b.lineWidth = 4;
+      rr(b, o.x, o.y, o.w, o.h, 8);
+      b.fill();
+      b.save();
+      rr(b, o.x, o.y, o.w, o.h, 8);
+      b.clip();
+      // Garis diagonal merah seperti pembatas sirkus.
+      b.fillStyle = '#e8556f';
+      const span = Math.max(o.w, o.h);
+      for (let k = -span; k < span * 2; k += 30) {
+        b.beginPath();
+        b.moveTo(o.x + k, o.y);
+        b.lineTo(o.x + k + 15, o.y);
+        b.lineTo(o.x + k + 15 - o.h, o.y + o.h);
+        b.lineTo(o.x + k - o.h, o.y + o.h);
+        b.closePath();
+        b.fill();
+      }
+      b.restore();
+      rr(b, o.x, o.y, o.w, o.h, 8);
+      b.stroke();
+    },
+
+    drum(b, o) {
+      shadowRect(b, o, 10);
+      const g = b.createLinearGradient(0, o.y, 0, o.y + o.h);
+      g.addColorStop(0, '#6fd3ff');
+      g.addColorStop(1, '#2f86c9');
+      b.fillStyle = g;
+      b.strokeStyle = INK;
+      b.lineWidth = 4;
+      rr(b, o.x, o.y, o.w, o.h, 10);
+      b.fill();
+      b.stroke();
+      // Tali zigzag drum.
+      b.strokeStyle = '#ffd23f';
+      b.lineWidth = 3;
+      b.beginPath();
+      const n = 5;
+      for (let i = 0; i <= n; i++) {
+        const x = o.x + 6 + (i / n) * (o.w - 12);
+        const y = i % 2 ? o.y + 7 : o.y + o.h - 7;
+        i ? b.lineTo(x, y) : b.moveTo(x, y);
+      }
+      b.stroke();
+      b.fillStyle = 'rgba(255,255,255,.4)';
+      rr(b, o.x + 6, o.y + 4, o.w - 12, 4, 2);
+      b.fill();
+    },
+
+    // --- Labirin ---
+    hedge(b, o) {
+      const horizontal = o.w >= o.h;
+      b.fillStyle = 'rgba(16, 40, 26, .4)';
+      rr(b, o.x + 4, o.y + 7, o.w, o.h, 10);
+      b.fill();
+      b.fillStyle = '#2f8a4f';
+      b.strokeStyle = '#14301f';
+      b.lineWidth = 4;
+      rr(b, o.x, o.y, o.w, o.h, 10);
+      b.fill();
+      b.save();
+      rr(b, o.x, o.y, o.w, o.h, 10);
+      b.clip();
+      // Rumpun daun berjajar.
+      const rand = seeded(hashRect(o));
+      const step = 13;
+      const n = Math.ceil((horizontal ? o.w : o.h) / step) + 1;
+      for (let i = 0; i < n; i++) {
+        const cx = horizontal ? o.x + i * step + 4 : o.x + o.w / 2 + (rand() - 0.5) * 6;
+        const cy = horizontal ? o.y + o.h / 2 + (rand() - 0.5) * 6 : o.y + i * step + 4;
+        b.fillStyle = rand() < 0.45 ? '#49b268' : '#3a9b57';
+        b.beginPath();
+        b.arc(cx, cy, 9 + rand() * 3, 0, TAU);
+        b.fill();
+      }
+      // Kilau di sisi atas.
+      b.fillStyle = 'rgba(190, 240, 190, .28)';
+      if (horizontal) b.fillRect(o.x, o.y, o.w, 6);
+      else b.fillRect(o.x, o.y, 6, o.h);
+      // Bunga kecil.
+      for (let i = 0; i < n; i += 3) {
+        const cx = horizontal ? o.x + i * step + 7 : o.x + o.w / 2;
+        const cy = horizontal ? o.y + o.h / 2 : o.y + i * step + 7;
+        b.fillStyle = i % 6 === 0 ? '#ffd9f0' : '#fff6c2';
+        b.beginPath();
+        b.arc(cx, cy, 2.6, 0, TAU);
+        b.fill();
+      }
+      b.restore();
+      rr(b, o.x, o.y, o.w, o.h, 10);
+      b.stroke();
+    },
+
+    // --- Kapal bajak laut ---
+    mast(b, o) {
+      const cx = o.x + o.w / 2;
+      b.fillStyle = 'rgba(40, 22, 10, .35)';
+      rr(b, o.x + 6, o.y + 9, o.w, o.h, 14);
+      b.fill();
+      // Layar putih di belakang tiang.
+      b.fillStyle = '#f4ead3';
+      b.strokeStyle = INK;
+      b.lineWidth = 4;
+      b.beginPath();
+      b.moveTo(cx - 54, o.y + 16);
+      b.quadraticCurveTo(cx, o.y + 42, cx + 54, o.y + 16);
+      b.lineTo(cx + 54, o.y + o.h - 16);
+      b.quadraticCurveTo(cx, o.y + o.h - 42, cx - 54, o.y + o.h - 16);
+      b.closePath();
+      b.fill();
+      b.stroke();
+      b.strokeStyle = 'rgba(140, 110, 70, .5)';
+      b.lineWidth = 2.5;
+      for (let y = o.y + 40; y < o.y + o.h - 30; y += 26) {
+        b.beginPath();
+        b.moveTo(cx - 46, y);
+        b.lineTo(cx + 46, y);
+        b.stroke();
+      }
+      // Tiang kayu.
+      const g = b.createLinearGradient(o.x, 0, o.x + o.w, 0);
+      g.addColorStop(0, '#6f4a26');
+      g.addColorStop(0.4, '#a9793f');
+      g.addColorStop(1, '#6b4624');
+      b.fillStyle = g;
+      b.strokeStyle = INK;
+      b.lineWidth = 4;
+      rr(b, o.x, o.y, o.w, o.h, 14);
+      b.fill();
+      b.stroke();
+      // Gelang besi.
+      b.fillStyle = '#4e5566';
+      for (const y of [o.y + 34, o.y + o.h - 46]) {
+        rr(b, o.x - 4, y, o.w + 8, 12, 4);
+        b.fill();
+        b.stroke();
+      }
+      // Bendera hitam di puncak.
+      b.fillStyle = '#20182c';
+      b.beginPath();
+      b.moveTo(cx + 12, o.y + 6);
+      b.lineTo(cx + 62, o.y + 20);
+      b.lineTo(cx + 12, o.y + 34);
+      b.closePath();
+      b.fill();
+      b.stroke();
+      b.fillStyle = '#fff6dc';
+      b.beginPath();
+      b.arc(cx + 28, o.y + 20, 5, 0, TAU);
+      b.fill();
+    },
+
+    plank(b, o) {
+      shadowRect(b, o, 6);
+      const g = b.createLinearGradient(0, o.y, 0, o.y + o.h);
+      g.addColorStop(0, '#c08e51');
+      g.addColorStop(1, '#8b5c2f');
+      b.fillStyle = g;
+      b.strokeStyle = INK;
+      b.lineWidth = 4;
+      rr(b, o.x, o.y, o.w, o.h, 6);
+      b.fill();
+      b.stroke();
+      b.strokeStyle = 'rgba(70, 40, 18, .45)';
+      b.lineWidth = 2;
+      const horizontal = o.w >= o.h;
+      for (let d = 14; d < (horizontal ? o.w : o.h) - 6; d += 18) {
+        b.beginPath();
+        if (horizontal) { b.moveTo(o.x + d, o.y + 4); b.lineTo(o.x + d, o.y + o.h - 4); }
+        else { b.moveTo(o.x + 4, o.y + d); b.lineTo(o.x + o.w - 4, o.y + d); }
+        b.stroke();
+      }
+      b.fillStyle = '#4e5566';
+      for (const [cx2, cy2] of [[o.x + 8, o.y + 8], [o.x + o.w - 8, o.y + o.h - 8]]) {
+        b.beginPath();
+        b.arc(cx2, cy2, 3, 0, TAU);
+        b.fill();
+      }
+    },
+
+    chest(b, o) {
+      shadowRect(b, o, 8);
+      // Badan peti.
+      b.fillStyle = '#8b5c2f';
+      b.strokeStyle = INK;
+      b.lineWidth = 4;
+      rr(b, o.x, o.y + o.h * 0.32, o.w, o.h * 0.68, 7);
+      b.fill();
+      b.stroke();
+      // Tutup melengkung.
+      b.fillStyle = '#a9793f';
+      b.beginPath();
+      b.moveTo(o.x, o.y + o.h * 0.4);
+      b.quadraticCurveTo(o.x + o.w / 2, o.y - o.h * 0.12, o.x + o.w, o.y + o.h * 0.4);
+      b.closePath();
+      b.fill();
+      b.stroke();
+      // Pita besi dan kunci emas.
+      b.fillStyle = '#4e5566';
+      b.fillRect(o.x + o.w * 0.42, o.y + o.h * 0.08, o.w * 0.16, o.h * 0.9);
+      b.strokeRect(o.x + o.w * 0.42, o.y + o.h * 0.08, o.w * 0.16, o.h * 0.9);
+      b.fillStyle = '#ffd23f';
+      rr(b, o.x + o.w * 0.37, o.y + o.h * 0.42, o.w * 0.26, o.h * 0.26, 4);
+      b.fill();
+      b.stroke();
+      b.fillStyle = INK;
+      b.beginPath();
+      b.arc(o.x + o.w / 2, o.y + o.h * 0.55, 3, 0, TAU);
+      b.fill();
+    },
+
     ruin(b, o) {
       shadowRect(b, o, 4);
       b.save();
@@ -961,6 +1412,114 @@
     b.stroke();
   }
 
+  // Bantalan trampolin: cincin merah-putih dengan kain kenyal di tengah.
+  function paintTrampoline(b, t) {
+    const r = t.r;
+    b.fillStyle = 'rgba(27,21,48,.26)';
+    b.beginPath();
+    b.ellipse(t.x + 3, t.y + 8, r, r * 0.9, 0, 0, TAU);
+    b.fill();
+    // Rangka luar berjeruji.
+    b.fillStyle = '#e8556f';
+    b.strokeStyle = INK;
+    b.lineWidth = 4;
+    b.beginPath();
+    b.arc(t.x, t.y, r, 0, TAU);
+    b.fill();
+    b.stroke();
+    b.save();
+    b.beginPath();
+    b.arc(t.x, t.y, r - 2, 0, TAU);
+    b.clip();
+    b.fillStyle = '#fff1dc';
+    for (let i = 0; i < 12; i += 2) {
+      b.beginPath();
+      b.moveTo(t.x, t.y);
+      b.arc(t.x, t.y, r, (i / 12) * TAU, ((i + 1) / 12) * TAU);
+      b.closePath();
+      b.fill();
+    }
+    b.restore();
+    // Kain pantul.
+    const g = b.createRadialGradient(t.x - r * 0.25, t.y - r * 0.3, r * 0.1, t.x, t.y, r * 0.78);
+    g.addColorStop(0, '#8fe9ff');
+    g.addColorStop(0.6, '#38b6e8');
+    g.addColorStop(1, '#1f7fb0');
+    b.fillStyle = g;
+    b.strokeStyle = INK;
+    b.lineWidth = 4;
+    b.beginPath();
+    b.arc(t.x, t.y, r * 0.74, 0, TAU);
+    b.fill();
+    b.stroke();
+    // Pegas di sekeliling kain.
+    b.strokeStyle = '#d8dde8';
+    b.lineWidth = 3;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU;
+      b.beginPath();
+      b.moveTo(t.x + Math.cos(a) * r * 0.76, t.y + Math.sin(a) * r * 0.76);
+      b.lineTo(t.x + Math.cos(a) * (r - 3), t.y + Math.sin(a) * (r - 3));
+      b.stroke();
+    }
+  }
+
+  // Tong mesiu: tong kayu bergelang besi dengan sumbu menyala.
+  function paintBarrel(ctx, x, y, r, now) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(27,21,48,.3)';
+    ctx.beginPath();
+    ctx.ellipse(x + 3, y + 8, r * 0.95, r * 0.75, 0, 0, TAU);
+    ctx.fill();
+    const g = ctx.createLinearGradient(x - r, 0, x + r, 0);
+    g.addColorStop(0, '#6b4420');
+    g.addColorStop(0.42, '#a9743a');
+    g.addColorStop(1, '#5e3a1b');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 4;
+    rr(ctx, x - r * 0.82, y - r, r * 1.64, r * 2, r * 0.42);
+    ctx.fill();
+    ctx.stroke();
+    // Gelang besi.
+    ctx.fillStyle = '#4e5566';
+    for (const dy of [-r * 0.52, r * 0.2]) {
+      rr(ctx, x - r * 0.9, y + dy, r * 1.8, r * 0.3, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Lambang bubuk mesiu.
+    ctx.fillStyle = '#20182c';
+    ctx.beginPath();
+    ctx.arc(x, y + r * 0.62, r * 0.26, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.3)';
+    rr(ctx, x - r * 0.6, y - r * 0.86, r * 0.5, r * 0.26, 3);
+    ctx.fill();
+    // Sumbu + percikan api berdenyut.
+    ctx.strokeStyle = '#6b5a3a';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x + r * 0.3, y - r * 1.34, x + r * 0.5, y - r * 1.2);
+    ctx.stroke();
+    if (now !== undefined) {
+      const pulse = 0.6 + Math.sin(now / 90 + x) * 0.4;
+      ctx.globalAlpha = 0.55 + pulse * 0.45;
+      ctx.fillStyle = '#ffd23f';
+      ctx.beginPath();
+      ctx.arc(x + r * 0.5, y - r * 1.2, 3 + pulse * 2.4, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#fff6c2';
+      ctx.beginPath();
+      ctx.arc(x + r * 0.5, y - r * 1.2, 1.6 + pulse, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
   function paintRail(b, m) {
     const horizontal = (m.ax || 0) >= (m.ay || 0);
     b.fillStyle = '#5b616e';
@@ -1009,6 +1568,7 @@
       paintPortalBase(b, p.a);
       paintPortalBase(b, p.b);
     }
+    for (const t of map.trampolines) paintTrampoline(b, t);
     map.obstacles.forEach((o, i) => (OBSTACLE[o.kind] || OBSTACLE.crate)(b, o, i));
     paintFrame(b, map);
     return bg;
@@ -1137,6 +1697,109 @@
       ctx.restore();
     }
 
+    // Trampolin: kain berdenyut dan pantulan cahaya, supaya jelas ini pad pelontar.
+    for (const tp of map.trampolines) {
+      const pulse = 0.5 + Math.sin(t * 3 + tp.x * 0.02) * 0.5;
+      ctx.save();
+      // Cincin cahaya menyebar keluar.
+      ctx.globalAlpha = 0.14 + pulse * 0.2;
+      ctx.strokeStyle = '#8fe9ff';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, tp.r * (0.78 + pulse * 0.28), 0, TAU);
+      ctx.stroke();
+      // Kain tengah berkilau naik-turun.
+      ctx.globalAlpha = 0.2 + pulse * 0.22;
+      const g = ctx.createRadialGradient(tp.x, tp.y, 2, tp.x, tp.y, tp.r * 0.72);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(1, 'rgba(143, 233, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, tp.r * 0.72, 0, TAU);
+      ctx.fill();
+      // Dua panah kecil ke atas sebagai tanda melontar.
+      ctx.globalAlpha = 0.45 + pulse * 0.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const k of [0, 1]) {
+        const off = ((t * 42 + k * 16) % 32) - 16;
+        const s = 9;
+        ctx.globalAlpha = (0.5 + pulse * 0.4) * (1 - Math.abs(off) / 18);
+        ctx.beginPath();
+        ctx.moveTo(tp.x - s, tp.y + off + s * 0.6);
+        ctx.lineTo(tp.x, tp.y + off - s * 0.5);
+        ctx.lineTo(tp.x + s, tp.y + off + s * 0.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Labirin bergeser: lampu peringatan berdenyut di jalur tembok yang akan bergerak.
+    if (map.id === 'maze') {
+      ctx.save();
+      for (const m of map.movers) {
+        if (m.mode !== 'shift') continue;
+        const hold = m.hold != null ? m.hold : 2.6;
+        const travel = m.travel != null ? m.travel : 1.1;
+        const cycle = (hold + travel) * 2;
+        let tt = ((t / m.period + (m.phase || 0)) * cycle) % cycle;
+        if (tt < 0) tt += cycle;
+        const inHold = tt < hold || (tt >= hold + travel && tt < hold * 2 + travel);
+        // Hitung sisa waktu sampai mulai bergeser.
+        const left = tt < hold ? hold - tt : (tt >= hold + travel && tt < hold * 2 + travel ? hold * 2 + travel - tt : 0);
+        const warn = inHold && left < 1 ? 1 - left : 0;
+        if (warn <= 0) continue;
+        const blink = 0.35 + Math.abs(Math.sin(t * 11)) * 0.65;
+        ctx.globalAlpha = warn * blink * 0.75;
+        ctx.strokeStyle = '#ffd23f';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 8]);
+        ctx.lineDashOffset = -t * 50;
+        // Jalur yang akan dilalui tembok.
+        const x = Math.min(m.x, m.x + (m.ax || 0));
+        const y = Math.min(m.y, m.y + (m.ay || 0));
+        const w = m.w + Math.abs(m.ax || 0);
+        const h = m.h + Math.abs(m.ay || 0);
+        rr(ctx, x - 3, y - 3, w + 6, h + 6, 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    // Kapal: kilau air dan buih di tepi dek, arah mengikuti goyangan.
+    if (map.id === 'pirate') {
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = 'rgba(255,255,255,.75)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 26; i++) {
+        const phase = t * 0.8 + i * 0.7;
+        const along = ((i * 173 + t * 60) % (W + 80)) - 40;
+        const amp = Math.sin(phase) * 4;
+        for (const yy of [13, H - 13]) {
+          ctx.beginPath();
+          ctx.moveTo(along - 10, yy + amp);
+          ctx.quadraticCurveTo(along, yy + amp - 5, along + 10, yy + amp);
+          ctx.stroke();
+        }
+      }
+      for (let i = 0; i < 18; i++) {
+        const down = ((i * 131 + t * 45) % (H + 60)) - 30;
+        const amp = Math.cos(t * 0.9 + i) * 4;
+        for (const xx of [13, W - 13]) {
+          ctx.beginPath();
+          ctx.moveTo(xx + amp, down - 10);
+          ctx.quadraticCurveTo(xx + amp - 5, down, xx + amp, down + 10);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     // Portal berputar.
     map.portals.forEach((pair, pi) => {
       for (const [e, dir] of [[pair.a, 1], [pair.b, -1]]) {
@@ -1203,6 +1866,16 @@
       }));
     glowCache.set(map.id, layers);
     return layers;
+  }
+
+  // Tong mesiu: digambar per frame karena bisa hancur dan muncul lagi.
+  // alive = daftar 0/1 dari snapshot.
+  function drawBarrels(ctx, map, alive, now) {
+    if (!map.barrels.length) return;
+    map.barrels.forEach((bar, i) => {
+      if (alive && alive[i] === 0) return;
+      paintBarrel(ctx, bar.x, bar.y, 26, now);
+    });
   }
 
   // Rintangan bergerak (mesin press).
@@ -1309,5 +1982,5 @@
     return url;
   }
 
-  root.TankArt = { buildBackground, drawFx, drawMovers, drawBushes, preview };
+  root.TankArt = { buildBackground, drawFx, drawMovers, drawBushes, drawBarrels, paintBarrel, preview };
 })(window);

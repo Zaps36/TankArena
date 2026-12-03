@@ -185,6 +185,35 @@
         } else if (ev.type === 'respawn') {
           const p = playerById(ev.id);
           if (p) ring(p.x, p.y, p.color, 60);
+        } else if (ev.type === 'tramp') {
+          // Lontaran: cincin melebar di pad + debu, tulisan kecil.
+          ring(ev.x, ev.y, '#8fe9ff', 70);
+          ring(ev.x, ev.y, '#ffffff', 44);
+          puff(ev.x, ev.y, '#d8f6ff', { count: 9, speed: 110, size: 8, life: 0.45, grow: 18 });
+          floater(ev.x, ev.y - 40, 'HUP!', '#38b6e8', 22);
+        } else if (ev.type === 'trampHit') {
+          ring(ev.x, ev.y, '#8fe9ff', 34);
+          sparks(ev.x, ev.y, 6, '#ffffff');
+        } else if (ev.type === 'land') {
+          // Mendarat: debu menyebar rendah + getaran kecil.
+          puff(ev.x, ev.y + 6, '#e8dcc0', { count: 8, speed: 95, size: 7, life: 0.4, grow: 20 });
+          ring(ev.x, ev.y + 4, '#fff6dc', 40);
+          shake = Math.max(shake, 5);
+        } else if (ev.type === 'boom') {
+          // Ledakan tong: bola api, asap, pecahan kayu, dan guncangan kuat.
+          ring(ev.x, ev.y, '#ffd23f', ev.r || 92);
+          ring(ev.x, ev.y, '#ff8a2b', (ev.r || 92) * 0.7);
+          puff(ev.x, ev.y, '#ff8a2b', { count: 14, speed: 190, size: 15, life: 0.55, grow: 34 });
+          puff(ev.x, ev.y, '#ffd23f', { count: 8, speed: 120, size: 11, life: 0.4, grow: 26 });
+          puff(ev.x, ev.y, '#6b6076', { count: 10, speed: 80, size: 14, life: 1, grow: 30 });
+          debris(ev.x, ev.y, '#a9743a');
+          debris(ev.x, ev.y, '#6b4420');
+          sparks(ev.x, ev.y, 14, '#fff6c2');
+          floater(ev.x, ev.y - 34, 'BOOM!', '#ff8a2b', 30);
+          shake = Math.max(shake, 16);
+        } else if (ev.type === 'barrelSpawn') {
+          ring(ev.x, ev.y, '#a9743a', 40);
+          puff(ev.x, ev.y, '#d8c9a8', { count: 5, speed: 50, size: 7, life: 0.35, grow: 12 });
         } else if (ev.type === 'portal') {
           // Teleport: cincin di mulut masuk dan keluar.
           const color = ev.color || '#a66bff';
@@ -208,6 +237,9 @@
       let color = killer ? killer.color : '#fff';
       if (cause === 'lava') {
         name = 'Lava';
+        color = '#ff8a2b';
+      } else if (cause === 'barrel') {
+        name = 'Tong';
         color = '#ff8a2b';
       } else if (cause === 'self') {
         name = 'Pantulan';
@@ -333,14 +365,21 @@
         return;
       }
 
+      // Melayang (trampolin): tank membesar seperti naik ke udara, bayangan mengecil di bawah.
+      // air = 0..1 (0 = baru lepas, 1 = mendarat).
+      const hop = p.air > 0 ? Math.sin(p.air * Math.PI) : 0;
+      const lift = hop * 26;
+      const scale = 1 + hop * 0.3;
+
       // Bayangan.
-      ctx.fillStyle = 'rgba(27, 21, 48, .25)';
+      ctx.fillStyle = `rgba(27, 21, 48, ${0.25 - hop * 0.08})`;
       ctx.beginPath();
-      ctx.ellipse(p.x + 2, p.y + 9, 25, 15, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x + 2, p.y + 9, 25 * (1 - hop * 0.3), 15 * (1 - hop * 0.3), 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.save();
-      ctx.translate(p.x, p.y);
+      ctx.translate(p.x, p.y - lift);
+      if (scale !== 1) ctx.scale(scale, scale);
       ctx.lineJoin = 'round';
 
       // Badan dan roda rantai.
@@ -837,6 +876,7 @@
       if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
       ctx.drawImage(background, 0, 0);
       root.TankArt.drawFx(ctx, map, now);
+      root.TankArt.drawBarrels(ctx, map, snap.barrels, now);
       root.TankArt.drawMovers(ctx, snap.movers);
       drawAimGuides(snap, now);
       for (const p of snap.players) drawTank(p, now, p.id === opts.highlightId);

@@ -7,7 +7,13 @@
 //   ice       - es: tank meluncur (punya inersia)
 //   lava      - lava: membakar HP
 //   conveyor  - ban berjalan: mendorong tank ke arah (dx, dy)
-// Lainnya: portals (pasangan teleport), movers (rintangan bergerak), bounce (peluru memantul).
+// Lainnya:
+//   portals      - pasangan teleport
+//   movers       - rintangan bergerak; mode 'shift' = diam lalu meluncur (labirin bergeser)
+//   bounce       - peluru memantul di dinding
+//   trampolines  - pad pelontar { x, y, r }: tank terlempar, peluru memantul acak
+//   barrels      - tong mesiu { x, y }: meledak kalau ditembak, berantai
+//   tilt         - dek bergoyang { ax, ay, speed }: semua tank terdorong pelan
 (function (root) {
   'use strict';
 
@@ -171,12 +177,117 @@
     },
   ];
 
+  // --- Sirkus Trampolin: bantalan pantul di tenda sirkus. Referensi: jump pad Brawl Stars,
+  // panggung sirkus Fall Guys. Tank terlempar melewati rintangan, peluru memantul acak.
+  MAPS.push({
+    id: 'circus',
+    name: 'Sirkus Trampolin',
+    icon: '🎪',
+    accent: '#ff7ac6',
+    tip: 'Injak bantalan untuk melompat jauh melewati rintangan! Peluru yang kena bantalan memantul ke arah acak.',
+    obstacles: [
+      { x: 460, y: 300, w: 80, h: 100, kind: 'podium' },
+      { x: 120, y: 120, w: 90, h: 26, kind: 'barrier' },
+      { x: 790, y: 554, w: 90, h: 26, kind: 'barrier' },
+      { x: 790, y: 120, w: 90, h: 26, kind: 'barrier' },
+      { x: 120, y: 554, w: 90, h: 26, kind: 'barrier' },
+      { x: 487, y: 60, w: 26, h: 90, kind: 'barrier' },
+      { x: 487, y: 550, w: 26, h: 90, kind: 'barrier' },
+      { x: 240, y: 330, w: 70, h: 40, kind: 'drum' },
+      { x: 690, y: 330, w: 70, h: 40, kind: 'drum' },
+    ],
+    zones: [],
+    trampolines: [
+      { x: 310, y: 160, r: 46 },
+      { x: 690, y: 160, r: 46 },
+      { x: 310, y: 540, r: 46 },
+      { x: 690, y: 540, r: 46 },
+      { x: 500, y: 196, r: 40 },
+      { x: 500, y: 504, r: 40 },
+    ],
+  });
+
+  // --- Labirin Bergeser: tembok labirin diam, lalu meluncur ke posisi lain. Referensi: Tank
+  // Trouble (labirin + pantulan) dan labirin bergerak Pac-Man. Jalan tiba-tiba terbuka/tertutup.
+  MAPS.push({
+    id: 'maze',
+    name: 'Labirin Bergeser',
+    icon: '🧩',
+    accent: '#2ee6c9',
+    tip: 'Tembok labirin bergeser tiap beberapa detik. Peluru memantul 2x, jadi awas jalan buntu!',
+    bounce: true,
+    bulletLife: 2.2,
+    obstacles: [
+      { x: 180, y: 60, w: 24, h: 150, kind: 'hedge' },
+      { x: 796, y: 490, w: 24, h: 150, kind: 'hedge' },
+      { x: 300, y: 186, w: 150, h: 24, kind: 'hedge' },
+      { x: 550, y: 490, w: 150, h: 24, kind: 'hedge' },
+      { x: 60, y: 330, w: 130, h: 24, kind: 'hedge' },
+      { x: 810, y: 330, w: 130, h: 24, kind: 'hedge' },
+      { x: 488, y: 60, w: 24, h: 110, kind: 'hedge' },
+      { x: 488, y: 530, w: 24, h: 110, kind: 'hedge' },
+    ],
+    zones: [],
+    movers: [
+      // Tiga tembok geser mendatar dengan fase berbeda, dan dua tembok geser tegak.
+      { x: 250, y: 290, w: 24, h: 130, ax: 190, ay: 0, period: 1, phase: 0, mode: 'shift', hold: 2.8, travel: 1.1, kind: 'hedge' },
+      { x: 726, y: 290, w: 24, h: 130, ax: -190, ay: 0, period: 1, phase: 0.38, mode: 'shift', hold: 2.8, travel: 1.1, kind: 'hedge' },
+      { x: 420, y: 214, w: 160, h: 24, ax: 0, ay: 120, period: 1, phase: 0.62, mode: 'shift', hold: 3.1, travel: 1.2, kind: 'hedge' },
+      { x: 420, y: 462, w: 160, h: 24, ax: 0, ay: -120, period: 1, phase: 0.12, mode: 'shift', hold: 3.1, travel: 1.2, kind: 'hedge' },
+      { x: 300, y: 600, w: 140, h: 24, ax: 260, ay: 0, period: 1, phase: 0.8, mode: 'shift', hold: 2.4, travel: 1.3, kind: 'hedge' },
+      { x: 560, y: 76, w: 140, h: 24, ax: -260, ay: 0, period: 1, phase: 0.28, mode: 'shift', hold: 2.4, travel: 1.3, kind: 'hedge' },
+    ],
+  });
+
+  // --- Kapal Bajak Laut: dek bergoyang + tong mesiu. Referensi: tong meledak Brawl Stars,
+  // lantai miring Overcooked. Tong bisa meledak berantai dan mendorong tank.
+  MAPS.push({
+    id: 'pirate',
+    name: 'Kapal Bajak Laut',
+    icon: '🏴‍☠️',
+    accent: '#ff8a2b',
+    tip: 'Dek bergoyang menyeret tank! Tembak tong mesiu untuk meledakkan lawan, bisa berantai.',
+    tilt: { ax: 95, ay: 58, speed: 0.55 },
+    obstacles: [
+      { x: 470, y: 230, w: 60, h: 240, kind: 'mast' },
+      { x: 150, y: 130, w: 120, h: 28, kind: 'plank' },
+      { x: 730, y: 542, w: 120, h: 28, kind: 'plank' },
+      { x: 730, y: 130, w: 120, h: 28, kind: 'plank' },
+      { x: 150, y: 542, w: 120, h: 28, kind: 'plank' },
+      { x: 60, y: 320, w: 70, h: 60, kind: 'chest' },
+      { x: 870, y: 320, w: 70, h: 60, kind: 'chest' },
+      { x: 486, y: 60, w: 28, h: 90, kind: 'plank' },
+      { x: 486, y: 550, w: 28, h: 90, kind: 'plank' },
+    ],
+    zones: [],
+    barrels: [
+      // Tong tunggal di jalur tengah.
+      { x: 500, y: 150 },
+      { x: 500, y: 550 },
+      { x: 230, y: 350 },
+      { x: 770, y: 350 },
+      // Klaster berdempet: satu tembakan memicu ledakan berantai.
+      { x: 320, y: 206 },
+      { x: 384, y: 206 },
+      { x: 352, y: 262 },
+      { x: 680, y: 206 },
+      { x: 616, y: 206 },
+      { x: 648, y: 262 },
+      { x: 320, y: 494 },
+      { x: 384, y: 494 },
+      { x: 680, y: 494 },
+      { x: 616, y: 494 },
+    ],
+  });
+
   const BY_ID = new Map();
   for (const m of MAPS) {
     m.spawns = m.spawns || SPAWNS;
     m.zones = m.zones || [];
     m.movers = m.movers || [];
     m.portals = m.portals || [];
+    m.trampolines = m.trampolines || [];
+    m.barrels = m.barrels || [];
     m.byType = {};
     for (const z of m.zones) (m.byType[z.type] = m.byType[z.type] || []).push(z);
     BY_ID.set(m.id, m);

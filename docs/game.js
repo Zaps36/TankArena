@@ -33,6 +33,20 @@ const PORTAL_R = 24;
 const BUSH_REVEAL = 120; // musuh di semak tetap terkunci kalau sedekat ini
 const MAX_BOUNCES = 2;
 
+// Sirkus Trampolin
+const TRAMP_LAUNCH = 640; // kecepatan lontar (px per detik)
+const AIRBORNE_TIME = 0.5; // lama tank melayang setelah dilontar
+const AIRBORNE_DRAG = 0.6; // perlambatan saat melayang
+const TRAMP_COOLDOWN = 0.5; // jeda sebelum pad melontar tank yang sama lagi
+const TRAMP_BULLET_MAX = 3; // batas pantulan pad per peluru
+
+// Kapal Bajak Laut
+const TILT_ACCEL = 95; // kecepatan dorongan dek yang bergoyang (px per detik), tank masih bisa melawan
+const BARREL_R = 26; // jari-jari tong
+const BARREL_BLAST = 92; // jari-jari ledakan
+const BARREL_DAMAGE = 60; // damage inti ledakan
+const BARREL_RESPAWN = 6; // detik sampai tong muncul lagi
+
 const PLAYER_COLORS = ['#ff4d5e', '#3fa9ff', '#4cd964', '#ffd23f'];
 
 function emptyInput() {
@@ -58,21 +72,60 @@ function createGame(mapId) {
     bullets: [],
     nextBulletId: 1,
     movers: [],
+    // Tong mesiu (Kapal Bajak Laut): bisa hancur dan muncul lagi.
+    barrels: (map.barrels || []).map((b, i) => ({ id: i, x: b.x, y: b.y, r: BARREL_R, alive: true, respawn: 0 })),
     solids: map.obstacles,
+    tilt: { x: 0, y: 0 },
   };
   updateMovers(game);
+  rebuildSolids(game);
   return game;
 }
 
-// Posisi rintangan bergerak mengikuti gelombang sinus.
+// Posisi mover. mode 'shift' = labirin bergeser (diam, lalu meluncur mulus ke posisi lain).
+function moverOffset(game, m) {
+  if (m.mode === 'shift') {
+    const hold = m.hold != null ? m.hold : 2.6;
+    const travel = m.travel != null ? m.travel : 1.1;
+    const cycle = (hold + travel) * 2;
+    let t = (game.time / m.period + (m.phase || 0)) * cycle % cycle;
+    if (t < 0) t += cycle;
+    let s;
+    if (t < hold) s = 0;
+    else if (t < hold + travel) s = ease((t - hold) / travel);
+    else if (t < hold * 2 + travel) s = 1;
+    else s = 1 - ease((t - hold * 2 - travel) / travel);
+    return s;
+  }
+  return (Math.sin((game.time / m.period + (m.phase || 0)) * Math.PI * 2) + 1) / 2;
+}
+
+function ease(t) {
+  // easeInOutCubic
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+// Rintangan bergerak. mode 'shift' geser antara (x,y) dan (x+ax, y+ay); lainnya sinus bolak-balik.
 function updateMovers(game) {
   const list = game.map.movers;
   if (!list.length) return;
   game.movers = list.map((m) => {
+    if (m.mode === 'shift') {
+      const s = moverOffset(game, m);
+      return { x: m.x + s * (m.ax || 0), y: m.y + s * (m.ay || 0), w: m.w, h: m.h, kind: m.kind };
+    }
     const s = Math.sin((game.time / m.period + (m.phase || 0)) * Math.PI * 2);
     return { x: m.x + s * (m.ax || 0), y: m.y + s * (m.ay || 0), w: m.w, h: m.h, kind: m.kind };
   });
-  game.solids = game.map.obstacles.concat(game.movers);
+}
+
+function rebuildSolids(game) {
+  let solids = game.movers.length ? game.map.obstacles.concat(game.movers) : game.map.obstacles;
+  const live = game.barrels.filter((b) => b.alive);
+  if (live.length) {
+    solids = solids.concat(live.map((b) => ({ x: b.x - b.r, y: b.y - b.r, w: b.r * 2, h: b.r * 2, kind: 'barrel' })));
+  }
+  game.solids = solids;
 }
 
 function zoneAt(game, type, x, y) {
@@ -137,6 +190,8 @@ function addPlayer(game, id, name, slot, skin) {
     inPortal: false,
     hidden: false,
     burning: false,
+    airborne: 0, // >0 saat melayang setelah dilontar trampolin
+    trampCd: 0, // jeda sebelum trampolin melontar lagi
     input: emptyInput(),
   };
   game.players.set(id, player);
@@ -272,11 +327,65 @@ function killPlayer(game, p, killerId, cause, events) {
   if (p.eliminated) events.push({ type: 'eliminated', id: p.id });
 }
 
+// Tong mesiu meledak: damage + dorongan ke tank di sekitar, dan memicu tong lain di dekatnya
+// (reaksi berantai seperti tong di Brawl Stars / Overcooked).
+function explodeBarrel(game, first, ownerId, events) {
+  const queue = [first];
+  while (queue.length) {
+    const bar = queue.shift();
+    if (!bar.alive) continue;
+    bar.alive = false;
+    bar.respawn = BARREL_RESPAWN;
+    events.push({ type: 'boom', x: bar.x, y: bar.y, r: BARREL_BLAST });
+    for (const p of game.players.values()) {
+      if (!p.alive || p.airborne > 0) continue;
+      const d = Math.hypot(p.x - bar.x, p.y - bar.y);
+      if (d > BARREL_BLAST + TANK_RADIUS) continue;
+      const ux = d > 0.1 ? (p.x - bar.x) / d : 1;
+      const uy = d > 0.1 ? (p.y - bar.y) / d : 0;
+      const push = 520 * (1 - Math.min(1, d / (BARREL_BLAST + TANK_RADIUS)) * 0.5);
+      p.kx = (p.kx || 0) + ux * push;
+      p.ky = (p.ky || 0) + uy * push;
+      if (p.shield > 0) continue;
+      const dmg = d < BARREL_BLAST * 0.55 ? BARREL_DAMAGE : Math.round(BARREL_DAMAGE * 0.6);
+      p.hp -= dmg;
+      events.push({ type: 'impact', x: p.x, y: p.y, kind: 'tank', color: '#ff8a2b', target: p.id });
+      if (p.hp <= 0) killPlayer(game, p, ownerId, ownerId === p.id ? 'self' : 'barrel', events);
+    }
+    for (const other of game.barrels) {
+      if (other.alive && Math.hypot(other.x - bar.x, other.y - bar.y) < BARREL_BLAST + other.r) queue.push(other);
+    }
+  }
+  rebuildSolids(game);
+}
+
 // Satu langkah simulasi. dt dalam detik.
 function step(game, dt) {
   const events = [];
   game.time += dt;
   updateMovers(game);
+
+  // Tong mesiu yang hancur muncul lagi setelah jeda (kalau tempatnya kosong dari tank).
+  for (const bar of game.barrels) {
+    if (bar.alive) continue;
+    bar.respawn -= dt;
+    if (bar.respawn <= 0) {
+      const blocked = [...game.players.values()].some((p) => p.alive && Math.hypot(p.x - bar.x, p.y - bar.y) < bar.r + TANK_RADIUS + 6);
+      if (!blocked) {
+        bar.alive = true;
+        events.push({ type: 'barrelSpawn', x: bar.x, y: bar.y });
+      }
+    }
+  }
+  rebuildSolids(game);
+
+  // Goyangan dek kapal: dorongan global yang arahnya berputar pelan (gaya Overcooked).
+  if (game.map.tilt) {
+    const t2 = game.map.tilt;
+    const ang = game.time * (t2.speed || 0.6);
+    game.tilt.x = Math.cos(ang) * (t2.ax != null ? t2.ax : TILT_ACCEL);
+    game.tilt.y = Math.sin(ang * 1.3) * (t2.ay != null ? t2.ay : TILT_ACCEL * 0.6);
+  }
 
   for (const p of game.players.values()) {
     p.dashCooldown = Math.max(0, p.dashCooldown - dt);
@@ -303,6 +412,7 @@ function step(game, dt) {
     const onIce = !!zoneAt(game, 'ice', p.x, p.y);
     const inSand = !!zoneAt(game, 'slow', p.x, p.y);
     const belt = zoneAt(game, 'conveyor', p.x, p.y);
+    p.trampCd = Math.max(0, p.trampCd - dt);
 
     // Gerak: es memberi inersia, pasir hisap memperlambat, ban berjalan mendorong.
     const moveLen = Math.hypot(mx, my);
@@ -314,7 +424,14 @@ function step(game, dt) {
       tx = mx * k * speed;
       ty = my * k * speed;
     }
-    if (onIce) {
+    const wasAir = p.airborne > 0;
+    if (wasAir) {
+      // Melayang setelah dilontar trampolin: lintasan tetap, sedikit melambat, bisa sedikit disetir.
+      p.airborne = Math.max(0, p.airborne - dt);
+      const drag = Math.exp(-dt * AIRBORNE_DRAG);
+      p.vx = p.vx * drag + tx * 0.6 * dt;
+      p.vy = p.vy * drag + ty * 0.6 * dt;
+    } else if (onIce) {
       const grip = 1 - Math.exp(-dt * ICE_GRIP);
       p.vx += (tx - p.vx) * grip;
       p.vy += (ty - p.vy) * grip;
@@ -324,13 +441,37 @@ function step(game, dt) {
     }
     let ddx = p.vx * dt;
     let ddy = p.vy * dt;
-    if (belt) {
+    if (belt && !wasAir) {
       ddx += belt.dx * CONVEYOR_SPEED * dt;
       ddy += belt.dy * CONVEYOR_SPEED * dt;
     }
-    // Selalu diselesaikan, supaya rintangan bergerak mendorong tank yang diam.
-    const moved = moveTank(game, p.x, p.y, ddx, ddy);
-    if (onIce) {
+    // Dek kapal bergoyang: semua tank di dek ikut terdorong pelan.
+    if (game.map.tilt && !wasAir) {
+      ddx += game.tilt.x * dt;
+      ddy += game.tilt.y * dt;
+    }
+    // Knockback ledakan tong, meredam cepat.
+    if (p.kx || p.ky) {
+      ddx += p.kx * dt;
+      ddy += p.ky * dt;
+      const kd = Math.exp(-dt * 7);
+      p.kx *= kd;
+      p.ky *= kd;
+      if (Math.abs(p.kx) + Math.abs(p.ky) < 4) {
+        p.kx = 0;
+        p.ky = 0;
+      }
+    }
+    // Selama melayang tank lewat di atas rintangan; saat mendarat baru ditabrakkan lagi.
+    const moved = wasAir && p.airborne > 0
+      ? { x: clamp(p.x + ddx, TANK_RADIUS, WORLD.width - TANK_RADIUS), y: clamp(p.y + ddy, TANK_RADIUS, WORLD.height - TANK_RADIUS) }
+      : moveTank(game, p.x, p.y, ddx, ddy);
+    if (wasAir && p.airborne <= 0) {
+      p.vx = 0;
+      p.vy = 0;
+      events.push({ type: 'land', id: p.id, x: moved.x, y: moved.y });
+    }
+    if (onIce && !wasAir) {
       // Menabrak tembok di atas es: memantul pelan.
       if (Math.abs(moved.x - p.x - ddx) > 0.5) p.vx = -p.vx * 0.4;
       if (Math.abs(moved.y - p.y - ddy) > 0.5) p.vy = -p.vy * 0.4;
@@ -361,6 +502,23 @@ function step(game, dt) {
       events.push({ type: 'dash', id: p.id });
     }
     p.lastDash = !!dash;
+
+    // Trampolin: tank yang menginjak pad dilontar ke arah geraknya (atau arah hadap kalau diam),
+    // melayang melewati rintangan sebentar (gaya jump pad Brawl Stars).
+    if (!(p.airborne > 0) && p.trampCd <= 0 && game.map.trampolines) {
+      for (let i = 0; i < game.map.trampolines.length; i++) {
+        const tp = game.map.trampolines[i];
+        if (Math.hypot(p.x - tp.x, p.y - tp.y) > tp.r) continue;
+        let dx = moveLen > 0.15 ? mx / moveLen : Math.cos(p.angle);
+        let dy = moveLen > 0.15 ? my / moveLen : Math.sin(p.angle);
+        p.vx = dx * TRAMP_LAUNCH;
+        p.vy = dy * TRAMP_LAUNCH;
+        p.airborne = AIRBORNE_TIME;
+        p.trampCd = AIRBORNE_TIME + TRAMP_COOLDOWN;
+        events.push({ type: 'tramp', id: p.id, i, x: tp.x, y: tp.y });
+        break;
+      }
+    }
 
     // Portal: teleport saat masuk mulut portal; harus keluar dulu sebelum bisa teleport lagi.
     const exit = portalAt(game, p.x, p.y, PORTAL_R);
@@ -457,6 +615,41 @@ function step(game, dt) {
       }
     }
 
+    // Tong mesiu: kena peluru langsung meledak.
+    if (!b.dead && game.barrels.length) {
+      for (const bar of game.barrels) {
+        if (bar.alive && Math.hypot(b.x - bar.x, b.y - bar.y) < bar.r + BULLET_RADIUS) {
+          b.dead = true;
+          explodeBarrel(game, bar, b.ownerId, events);
+          break;
+        }
+      }
+    }
+
+    // Trampolin memantulkan peluru ke arah acak (sekitar arah pantulan normal).
+    if (!b.dead && game.map.trampolines && (b.trampHits || 0) < TRAMP_BULLET_MAX) {
+      for (const tp of game.map.trampolines) {
+        const d = Math.hypot(b.x - tp.x, b.y - tp.y);
+        if (d > tp.r || b.lastTramp === tp) continue;
+        const nx = (b.x - tp.x) / (d || 1);
+        const ny = (b.y - tp.y) / (d || 1);
+        const ang = Math.atan2(ny, nx) + (Math.random() - 0.5) * 1.4;
+        const sp = Math.hypot(b.vx, b.vy) * 1.08;
+        b.vx = Math.cos(ang) * sp;
+        b.vy = Math.sin(ang) * sp;
+        b.x = tp.x + Math.cos(ang) * (tp.r + 2);
+        b.y = tp.y + Math.sin(ang) * (tp.r + 2);
+        b.trampHits = (b.trampHits || 0) + 1;
+        b.lastTramp = tp;
+        b.bounced = true;
+        b.life = Math.max(b.life, 0.6);
+        events.push({ type: 'impact', x: b.x, y: b.y, kind: 'bounce', color });
+        events.push({ type: 'trampHit', x: tp.x, y: tp.y });
+        break;
+      }
+    }
+    if (b.lastTramp && Math.hypot(b.x - b.lastTramp.x, b.y - b.lastTramp.y) > b.lastTramp.r + 10) b.lastTramp = null;
+
     // Rintangan.
     if (!b.dead) {
       const r = solidAt(game, b.x, b.y);
@@ -506,7 +699,8 @@ function step(game, dt) {
     }
 
     for (const p of game.players.values()) {
-      if (!p.alive) continue;
+      // Tank yang sedang melayang lewat di atas peluru.
+      if (!p.alive || p.airborne > 0) continue;
       // Peluru sendiri baru bisa kena setelah memantul.
       if (p.id === b.ownerId && !b.bounced) continue;
       if (Math.hypot(p.x - b.x, p.y - b.y) > TANK_RADIUS + BULLET_RADIUS) continue;
@@ -618,6 +812,7 @@ function snapshot(game) {
       alive: p.alive,
       eliminated: p.eliminated,
       shield: p.shield > 0,
+      air: p.airborne > 0 ? +(1 - p.airborne / AIRBORNE_TIME).toFixed(3) : 0,
       hid: p.hidden,
       burn: p.burning,
       aim: p.input.aiming && p.input.shot !== null,
@@ -632,6 +827,9 @@ function snapshot(game) {
     mapId: game.mapId,
     obstacles: game.map.obstacles,
     movers: game.movers.map((m) => ({ x: Math.round(m.x), y: Math.round(m.y), w: m.w, h: m.h, kind: m.kind })),
+    time: +game.time.toFixed(3),
+    tilt: game.map.tilt ? { x: +game.tilt.x.toFixed(1), y: +game.tilt.y.toFixed(1) } : null,
+    barrels: game.barrels.map((b) => (b.alive ? 1 : 0)),
     players,
     bullets,
   };
