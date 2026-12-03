@@ -377,48 +377,74 @@
       }
     },
 
-    // Taman labirin: rumput gelap petak-petak dengan jalur kerikil terang.
+    // Taman labirin: jalur kerikil terang dengan petak rumput rapi di antaranya.
     maze(b, map) {
-      checker(b, '#2f6b4a', '#2a6243', 50);
-      // Jalur kerikil mengikuti sela antar tembok.
-      b.fillStyle = 'rgba(221, 206, 170, .32)';
-      for (let x = 0; x < W; x += 125) b.fillRect(x + 52, 0, 22, H);
-      for (let y = 0; y < H; y += 115) b.fillRect(0, y + 46, W, 22);
-      scatter(map, 71, 120, 8, (x, y, r1, r2) => {
-        if (r1 < 0.55) {
-          b.fillStyle = 'rgba(255, 255, 255, .22)';
+      // Dasar kerikil.
+      b.fillStyle = '#cfc0a0';
+      b.fillRect(0, 0, W, H);
+      b.fillStyle = 'rgba(255,255,255,.14)';
+      for (let y = 0; y < H; y += 14) b.fillRect(0, y, W, 7);
+      // Petak rumput berpagar batu, disusun rapi seperti taman istana.
+      for (let gy = 0; gy < 4; gy++) {
+        for (let gx = 0; gx < 6; gx++) {
+          const x = 30 + gx * 158;
+          const y = 26 + gy * 168;
+          const w = 128;
+          const h = 134;
+          b.fillStyle = 'rgba(90, 70, 40, .22)';
+          rr(b, x + 3, y + 4, w, h, 10);
+          b.fill();
+          b.fillStyle = (gx + gy) % 2 === 0 ? '#3f9a62' : '#388c58';
+          b.strokeStyle = '#b4a483';
+          b.lineWidth = 5;
+          rr(b, x, y, w, h, 10);
+          b.fill();
+          b.stroke();
+          // Pola potong rumput.
+          b.save();
+          rr(b, x, y, w, h, 10);
+          b.clip();
+          b.fillStyle = 'rgba(255,255,255,.07)';
+          for (let sx = x; sx < x + w; sx += 22) b.fillRect(sx, y, 11, h);
+          b.restore();
+        }
+      }
+      // Rumput kecil dan kelopak di jalur.
+      scatter(map, 71, 110, 6, (x, y, r1, r2) => {
+        if (r1 < 0.5) {
+          b.fillStyle = 'rgba(255,255,255,.3)';
           b.beginPath();
-          b.arc(x, y, 1.6 + r2 * 2, 0, TAU);
+          b.arc(x, y, 1.4 + r2 * 1.8, 0, TAU);
           b.fill();
         } else {
-          b.strokeStyle = 'rgba(126, 196, 130, .5)';
-          b.lineWidth = 2;
-          b.lineCap = 'round';
+          b.fillStyle = r2 < 0.5 ? 'rgba(255, 217, 240, .75)' : 'rgba(255, 246, 194, .75)';
           b.beginPath();
-          b.moveTo(x - 4, y + 3);
-          b.lineTo(x, y - 5);
-          b.lineTo(x + 4, y + 3);
-          b.stroke();
+          b.arc(x, y, 2.4, 0, TAU);
+          b.fill();
         }
       });
-      // Air mancur kecil di tengah labirin sebagai penanda arah.
-      const cx = W / 2;
-      const cy = H / 2;
-      b.fillStyle = '#9fb8c8';
-      b.strokeStyle = INK;
-      b.lineWidth = 5;
-      b.beginPath();
-      b.arc(cx, cy, 52, 0, TAU);
-      b.fill();
-      b.stroke();
-      b.fillStyle = '#5fc6e8';
-      b.beginPath();
-      b.arc(cx, cy, 40, 0, TAU);
-      b.fill();
-      b.fillStyle = 'rgba(255,255,255,.4)';
-      b.beginPath();
-      b.ellipse(cx - 12, cy - 12, 14, 8, -0.5, 0, TAU);
-      b.fill();
+      // Tanaman hias bulat di empat sudut.
+      for (const [px, py] of [[40, 40], [W - 40, 40], [40, H - 40], [W - 40, H - 40]]) {
+        b.fillStyle = 'rgba(16, 40, 26, .4)';
+        b.beginPath();
+        b.arc(px + 3, py + 6, 22, 0, TAU);
+        b.fill();
+        b.fillStyle = '#8b6a3f';
+        b.strokeStyle = INK;
+        b.lineWidth = 4;
+        rr(b, px - 14, py + 6, 28, 18, 4);
+        b.fill();
+        b.stroke();
+        b.fillStyle = '#3f9a62';
+        b.beginPath();
+        b.arc(px, py - 4, 20, 0, TAU);
+        b.fill();
+        b.stroke();
+        b.fillStyle = '#56b878';
+        b.beginPath();
+        b.arc(px - 6, py - 10, 9, 0, TAU);
+        b.fill();
+      }
     },
 
     // Dek kapal: papan kayu memanjang, garis air di tepi.
@@ -1520,7 +1546,25 @@
     ctx.restore();
   }
 
+  // Jalur yang dilalui rintangan bergerak. Pabrik memakai rel besi;
+  // Labirin Bergeser memakai petak tanah supaya menyatu dengan taman.
   function paintRail(b, m) {
+    if (m.kind === 'hedge') {
+      const x = Math.min(m.x, m.x + (m.ax || 0));
+      const y = Math.min(m.y, m.y + (m.ay || 0));
+      const w = m.w + Math.abs(m.ax || 0);
+      const h = m.h + Math.abs(m.ay || 0);
+      b.fillStyle = 'rgba(96, 72, 40, .5)';
+      rr(b, x - 2, y - 2, w + 4, h + 4, 10);
+      b.fill();
+      b.strokeStyle = 'rgba(221, 206, 170, .45)';
+      b.lineWidth = 3;
+      b.setLineDash([9, 7]);
+      rr(b, x - 2, y - 2, w + 4, h + 4, 10);
+      b.stroke();
+      b.setLineDash([]);
+      return;
+    }
     const horizontal = (m.ax || 0) >= (m.ay || 0);
     b.fillStyle = '#5b616e';
     b.strokeStyle = INK;
@@ -1878,9 +1922,14 @@
     });
   }
 
-  // Rintangan bergerak (mesin press).
+  // Rintangan bergerak. Gaya mengikuti `kind`: 'press' = mesin pabrik, lainnya pakai
+  // gambar rintangan biasa (misalnya 'hedge' di Labirin Bergeser).
   function drawMovers(ctx, movers) {
     for (const m of movers || []) {
+      if (m.kind && m.kind !== 'press' && OBSTACLE[m.kind]) {
+        OBSTACLE[m.kind](ctx, m, 0);
+        continue;
+      }
       ctx.fillStyle = 'rgba(27,21,48,.28)';
       rr(ctx, m.x + 5, m.y + 8, m.w, m.h, 8);
       ctx.fill();
