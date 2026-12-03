@@ -2023,7 +2023,8 @@
     x.save();
     x.scale(c.width / W, c.height / H);
     drawFx(x, map, 1200);
-    drawMovers(x, map.movers.map((m) => ({ x: m.x, y: m.y, w: m.w, h: m.h })));
+    drawBarrels(x, map, null, 1200);
+    drawMovers(x, map.movers.map((m) => ({ x: m.x, y: m.y, w: m.w, h: m.h, kind: m.kind })));
     drawBushes(x, map, 0);
     x.restore();
     const url = c.toDataURL('image/png');
