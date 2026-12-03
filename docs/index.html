@@ -11,7 +11,7 @@
     // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
     // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
     (function () {
-      var V = '20261127i';
+      var V = '20261203a';
       window.APP_VERSION = V;
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
@@ -25,7 +25,7 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261127i" />
+  <link rel="stylesheet" href="style.css?v=20261203a" />
   <style>
     body { display: grid; place-items: center; min-height: 100%; padding: 32px 18px; overflow: hidden; }
     .menu { position: relative; z-index: 1; width: min(420px, 100%); text-align: center; }
@@ -118,7 +118,7 @@
       document.body.style.overflow = 'hidden';
       document.body.style.touchAction = 'none';
       const load = (src) => new Promise((ok) => { const s = document.createElement('script'); s.src = src; s.onload = ok; document.body.appendChild(s); });
-      load('maps.js?v=20261127i').then(() => load('game.js?v=20261127i')).then(() => load('match.js?v=20261127i')).then(() => load('mapart.js?v=20261127i')).then(() => load('render.js?v=20261127i')).then(() => load('overlay.js?v=20261127i')).then(() => load('touchpad.js?v=20261127i')).then(() => load('solo.js?v=20261127i'));
+      load('maps.js?v=20261203a').then(() => load('game.js?v=20261203a')).then(() => load('skins.js?v=20261203a')).then(() => load('match.js?v=20261203a')).then(() => load('mapart.js?v=20261203a')).then(() => load('render.js?v=20261203a')).then(() => load('overlay.js?v=20261203a')).then(() => load('touchpad.js?v=20261203a')).then(() => load('solo.js?v=20261203a'));
     });
     document.getElementById('back').addEventListener('click', () => location.reload());
   </script>

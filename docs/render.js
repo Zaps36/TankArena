@@ -372,6 +372,15 @@
       ctx.lineWidth = 4;
       roundRect(ctx, -19, -13, 38, 26, 9);
       ctx.fill();
+      // Motif pilihan pemain (garasi), di-clip ke badan tank.
+      if (p.pat && p.pat !== 'polos' && root.TankSkins) {
+        ctx.save();
+        roundRect(ctx, -19, -13, 38, 26, 9);
+        ctx.clip();
+        root.TankSkins.paintPattern(ctx, p.pat, p.color, -19, -13, 38, 26);
+        ctx.restore();
+        roundRect(ctx, -19, -13, 38, 26, 9);
+      }
       ctx.stroke();
       ctx.fillStyle = 'rgba(255, 255, 255, .38)';
       roundRect(ctx, -14, -9, 24, 5, 3);

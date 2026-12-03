@@ -129,6 +129,7 @@
     onMessage(id, msg) {
       if (msg.t === 'join') handleJoin(id, msg);
       else if (msg.t === 'in') handleInput(id, msg);
+      else if (msg.t === 'skin') handleSkin(id, msg);
       else if (isHost(id)) handleHostCommand(msg);
     },
     onLeave(id) {
@@ -173,6 +174,13 @@
     });
   }
 
+  // Garasi di HP: ganti warna/motif. Kalau ditolak (misalnya warna sudah dipakai), HP diberi tahu.
+  function handleSkin(id, msg) {
+    const res = match.setSkin(id, { color: msg.color, pattern: msg.pattern });
+    if (!res.ok) host.send(id, { t: 'skinErr', message: res.error });
+    pushStatus();
+  }
+
   function handleHostCommand(msg) {
     if (msg.t === 'start') startGame();
     else if (msg.t === 'rounds') match.setRounds(Number(msg.n));
@@ -198,7 +206,7 @@
     const list = match.phase === 'lobby' ? match.participants : match.standings();
     const key = JSON.stringify([match.phase, list.map((p) => {
       const t = tanks.get(p.id);
-      return [p.id, p.total, t ? t.lives : -1, t ? t.eliminated : false, p.waiting];
+      return [p.id, p.total, t ? t.lives : -1, t ? t.eliminated : false, p.waiting, p.color];
     })]);
     if (key === slotsKey) return;
     slotsKey = key;

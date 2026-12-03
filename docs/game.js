@@ -100,7 +100,8 @@ function spawnPoint(game, index) {
 }
 
 // slot opsional: dipakai supaya warna dan posisi awal pemain tetap sama antar ronde.
-function addPlayer(game, id, name, slot) {
+// skin opsional: { color, pattern } pilihan pemain di garasi.
+function addPlayer(game, id, name, slot, skin) {
   if (game.players.size >= MAX_PLAYERS) return null;
   const used = new Set([...game.players.values()].map((p) => p.slot));
   if (!(Number.isInteger(slot) && slot >= 0 && slot < MAX_PLAYERS && !used.has(slot))) {
@@ -113,7 +114,8 @@ function addPlayer(game, id, name, slot) {
     id,
     name: (name || `Pemain ${slot + 1}`).toString().slice(0, 12),
     slot,
-    color: PLAYER_COLORS[slot],
+    color: (skin && /^#[0-9a-f]{6}$/i.test(skin.color)) ? skin.color : PLAYER_COLORS[slot],
+    pattern: (skin && typeof skin.pattern === 'string') ? skin.pattern.slice(0, 12) : 'polos',
     x: pos.x,
     y: pos.y,
     vx: 0,
@@ -604,6 +606,7 @@ function snapshot(game) {
       id: p.id,
       name: p.name,
       color: p.color,
+      pat: p.pattern,
       slot: p.slot,
       x: Math.round(p.x),
       y: Math.round(p.y),

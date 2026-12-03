@@ -189,7 +189,7 @@
 
     function render(m) {
       const lobbyKey = m.phase === 'lobby'
-        ? JSON.stringify([m.rounds, m.canStart().ok, m.participants.map((p) => [p.id, p.name])])
+        ? JSON.stringify([m.rounds, m.canStart().ok, m.participants.map((p) => [p.id, p.name, p.color])])
         : '';
       const k = `${m.phase}|${m.round}|${lobbyKey}`;
       if (k !== key) {

@@ -147,6 +147,10 @@
         message(msg.message || 'Gagal masuk.', true);
       } else if (msg.t === 'welcome') {
         enterGame(msg);
+      } else if (msg.t === 'skinErr') {
+        pendingSkin = null;
+        grMsg.textContent = msg.message || 'Pilihan ditolak.';
+        TankTouch.vibrate(30);
       } else if (msg.t === 'me') {
         updateStatus(msg);
       }
@@ -188,6 +192,7 @@
   }
 
   function updateStatus(s) {
+    syncSkin(s);
     const prev = lastStatus;
     lastStatus = s;
     const ratio = Math.max(0, s.hp) / 100;
@@ -254,6 +259,152 @@
       showOverlay('KO!', 'var(--red)', 'Nyawa habis. Tunggu ronde selesai.');
     } else {
       overlay.style.display = 'none';
+    }
+  }
+
+  // -------------------------------------------------------------- garasi
+  // Pilih warna dan motif tank di lobby (mirip layar kustomisasi Fall Guys / Among Us):
+  // pratinjau berputar di atas panggung, satu warna hanya untuk satu pemain.
+  const Skins = window.TankSkins;
+  const garage = $('garage');
+  const grPreview = $('gr-preview');
+  const grColors = $('gr-colors');
+  const grPatterns = $('gr-patterns');
+  const grLabel = $('gr-label');
+  const grMsg = $('gr-msg');
+  let mySkin = { color: Skins.PALETTE[0].hex, pattern: 'polos' };
+  let pendingSkin = null; // pilihan yang belum dikonfirmasi TV
+  let taken = []; // [[hex, inisial], ...] milik pemain lain
+  let garageKey = '';
+  let garageRaf = null;
+  let garageAutoOpened = false;
+  let currentPhase = null;
+
+  const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const colorName = (hex) => (Skins.PALETTE.find((c) => c.hex === hex) || { name: '' }).name;
+  const patternName = (id) => (Skins.PATTERNS.find((x) => x.id === id) || { name: '' }).name;
+
+  function paintGarageButton() {
+    const c = $('garage-btn-tank');
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height);
+    Skins.drawTank(g, c.width / 2, c.height / 2 + 2, 42, mySkin.color, mySkin.pattern, 0, -0.35, false);
+  }
+
+  function buildColors() {
+    const owner = new Map(taken.map(([hex, who]) => [hex, who]));
+    grColors.innerHTML = Skins.PALETTE.map((c) => {
+      const who = owner.get(c.hex);
+      const cls = `gr-sw${c.hex === mySkin.color ? ' on' : ''}${who ? ' taken' : ''}`;
+      return `<button class="${cls}" data-color="${c.hex}" aria-label="${c.name}" style="--c:${c.hex}"><i></i>${who ? `<span class="who">${escapeHtml(who)}</span>` : ''}</button>`;
+    }).join('');
+  }
+
+  function buildPatterns() {
+    grPatterns.innerHTML = Skins.PATTERNS.map((pt) => `<button class="gr-mt${pt.id === mySkin.pattern ? ' on' : ''}" data-pattern="${pt.id}"><canvas width="180" height="120"></canvas><span>${pt.name}</span></button>`).join('');
+    grPatterns.querySelectorAll('canvas').forEach((cv, i) => {
+      Skins.drawTank(cv.getContext('2d'), 90, 64, 124, mySkin.color, Skins.PATTERNS[i].id, 0, 0, false);
+    });
+  }
+
+  // Bangun ulang kisi hanya kalau pilihan atau warna milik orang lain berubah.
+  function refreshGarage(force) {
+    const key = JSON.stringify([mySkin, taken]);
+    if (!force && key === garageKey) return;
+    garageKey = key;
+    grLabel.textContent = `${colorName(mySkin.color)} · ${patternName(mySkin.pattern)}`;
+    document.documentElement.style.setProperty('--me', mySkin.color);
+    paintGarageButton();
+    buildColors();
+    buildPatterns();
+  }
+
+  function drawPreview(now) {
+    const g = grPreview.getContext('2d');
+    const w = grPreview.width;
+    const h = grPreview.height;
+    const t = now / 1000;
+    g.clearRect(0, 0, w, h);
+    // Meja putar: badan berputar pelan, laras melirik kiri-kanan, sesekali berkedip.
+    const angle = t * 0.7;
+    const turret = angle + Math.sin(t * 1.7) * 0.7;
+    const blink = t % 3.6 > 3.45;
+    Skins.drawTank(g, w / 2, h / 2 - 4 + Math.sin(t * 2.2) * 3, 210, mySkin.color, mySkin.pattern, angle, turret, blink);
+    garageRaf = requestAnimationFrame(drawPreview);
+  }
+
+  function openGarage() {
+    if (currentPhase !== 'lobby') return;
+    refreshGarage(true);
+    grMsg.textContent = '';
+    garage.hidden = false;
+    if (!garageRaf) garageRaf = requestAnimationFrame(drawPreview);
+  }
+
+  function closeGarage() {
+    garage.hidden = true;
+    if (garageRaf) cancelAnimationFrame(garageRaf);
+    garageRaf = null;
+  }
+
+  function chooseSkin(change) {
+    mySkin = Object.assign({}, mySkin, change);
+    pendingSkin = Object.assign({ at: Date.now() }, mySkin);
+    refreshGarage();
+    net.send(Object.assign({ t: 'skin' }, change));
+    TankTouch.vibrate(12);
+  }
+
+  grColors.addEventListener('click', (e) => {
+    const b = e.target.closest('.gr-sw');
+    if (!b) return;
+    if (b.classList.contains('taken')) {
+      b.classList.remove('shake');
+      void b.offsetWidth;
+      b.classList.add('shake');
+      grMsg.textContent = 'Warna ini sudah dipakai pemain lain.';
+      TankTouch.vibrate(30);
+      return;
+    }
+    grMsg.textContent = '';
+    if (b.dataset.color !== mySkin.color) chooseSkin({ color: b.dataset.color });
+  });
+
+  grPatterns.addEventListener('click', (e) => {
+    const b = e.target.closest('.gr-mt');
+    if (b && b.dataset.pattern !== mySkin.pattern) chooseSkin({ pattern: b.dataset.pattern });
+  });
+
+  garage.querySelectorAll('.gr-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      garage.querySelectorAll('.gr-tab').forEach((x) => x.classList.toggle('on', x === tab));
+      grColors.hidden = tab.dataset.tab !== 'warna';
+      grPatterns.hidden = tab.dataset.tab !== 'motif';
+    });
+  });
+
+  $('gr-done').addEventListener('click', closeGarage);
+  $('garage-btn').addEventListener('click', openGarage);
+
+  // Sinkron dengan status dari TV.
+  function syncSkin(s) {
+    currentPhase = s.phase;
+    if (s.phase !== 'lobby' && !garage.hidden) closeGarage();
+    if (Array.isArray(s.taken)) taken = s.taken;
+    if (s.skin) {
+      const waiting = pendingSkin && Date.now() - pendingSkin.at < 1500
+        && (s.skin.color !== pendingSkin.color || s.skin.pattern !== pendingSkin.pattern);
+      // Selama pilihan baru belum sampai di TV, status lama diabaikan supaya pilihan tidak "melompat balik".
+      if (!waiting) {
+        pendingSkin = null;
+        mySkin = { color: s.skin.color, pattern: s.skin.pattern };
+      }
+    }
+    refreshGarage();
+    // Buka garasi otomatis sekali setelah masuk lobby.
+    if (s.phase === 'lobby' && !garageAutoOpened) {
+      garageAutoOpened = true;
+      openGarage();
     }
   }
 

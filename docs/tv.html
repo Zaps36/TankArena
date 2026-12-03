@@ -8,7 +8,7 @@
     // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
     // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
     (function () {
-      var V = '20261127i';
+      var V = '20261203a';
       window.APP_VERSION = V;
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
@@ -22,7 +22,7 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261127i" />
+  <link rel="stylesheet" href="style.css?v=20261203a" />
   <style>
     body { overflow: hidden; }
     .layout { position: relative; z-index: 1; display: flex; gap: 22px; align-items: center; justify-content: center; height: 100%; padding: 22px; }
@@ -152,16 +152,17 @@
 
   <div id="toast"><span class="btn yellow" id="toast-text"></span></div>
 
-  <script src="vendor/peerjs.min.js?v=20261127i"></script>
-  <script src="vendor/mqtt.min.js?v=20261127i"></script>
-  <script src="vendor/qrcode-generator.js?v=20261127i"></script>
-  <script src="net.js?v=20261127i"></script>
-  <script src="maps.js?v=20261127i"></script>
-  <script src="game.js?v=20261127i"></script>
-  <script src="match.js?v=20261127i"></script>
-  <script src="mapart.js?v=20261127i"></script>
-  <script src="render.js?v=20261127i"></script>
-  <script src="overlay.js?v=20261127i"></script>
-  <script src="tv.js?v=20261127i"></script>
+  <script src="vendor/peerjs.min.js?v=20261203a"></script>
+  <script src="vendor/mqtt.min.js?v=20261203a"></script>
+  <script src="vendor/qrcode-generator.js?v=20261203a"></script>
+  <script src="net.js?v=20261203a"></script>
+  <script src="maps.js?v=20261203a"></script>
+  <script src="game.js?v=20261203a"></script>
+  <script src="skins.js?v=20261203a"></script>
+  <script src="match.js?v=20261203a"></script>
+  <script src="mapart.js?v=20261203a"></script>
+  <script src="render.js?v=20261203a"></script>
+  <script src="overlay.js?v=20261203a"></script>
+  <script src="tv.js?v=20261203a"></script>
 </body>
 </html>

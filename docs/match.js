@@ -5,6 +5,7 @@
   'use strict';
 
   const TG = root.TankGame;
+  const Skins = root.TankSkins || (typeof require === 'function' ? require('./skins.js') : null);
   const POINTS = [10, 7, 4, 2]; // juara 1, 2, 3, 4
   const ROUND_OPTIONS = [3, 5, 7];
   const Maps = root.TankMaps;
@@ -40,6 +41,14 @@
       return -1;
     }
 
+    // Warna yang belum dipakai peserta lain; utamakan warna bawaan slot.
+    function freeColor(preferred, exceptId) {
+      const used = new Set(m.participants.filter((p) => p.id !== exceptId).map((p) => p.color));
+      if (preferred && !used.has(preferred)) return preferred;
+      const free = Skins.PALETTE.find((c) => !used.has(c.hex));
+      return free ? free.hex : preferred;
+    }
+
     function setPhase(phase) {
       m.phase = phase;
       m.phaseTime = 0;
@@ -51,8 +60,7 @@
       m.tick = 0;
       for (const p of m.participants) {
         p.waiting = false;
-        const tank = TG.addPlayer(m.game, p.id, p.name, p.slot);
-        if (tank) p.color = tank.color;
+        TG.addPlayer(m.game, p.id, p.name, p.slot, { color: p.color, pattern: p.pattern });
       }
     }
 
@@ -60,8 +68,7 @@
     function buildLobbyGame() {
       m.game = TG.createGame(LOBBY_MAP);
       for (const p of m.participants) {
-        const tank = TG.addPlayer(m.game, p.id, p.name, p.slot);
-        if (tank) p.color = tank.color;
+        TG.addPlayer(m.game, p.id, p.name, p.slot, { color: p.color, pattern: p.pattern });
       }
     }
 
@@ -80,7 +87,8 @@
         name: String(name || '').trim().slice(0, 12) || `Pemain ${slot + 1}`,
         bot: !!isBot,
         slot,
-        color: TG.PLAYER_COLORS[slot],
+        color: freeColor(TG.PLAYER_COLORS[slot]),
+        pattern: 'polos',
         total: 0,
         waiting: m.phase !== 'lobby',
       };
@@ -101,6 +109,31 @@
         return 'aborted';
       }
       return true;
+    };
+
+    // Ganti warna/motif dari garasi HP. Hanya di lobby; warna tidak boleh sama dengan peserta lain.
+    m.setSkin = function (id, skin) {
+      const p = find(id);
+      if (!p || p.bot) return { ok: false, error: 'Pemain tidak ditemukan.' };
+      if (m.phase !== 'lobby') return { ok: false, error: 'Tampilan hanya bisa diganti di lobby.' };
+      const color = skin && skin.color;
+      const pattern = skin && skin.pattern;
+      if (color !== undefined) {
+        if (!Skins.validColor(color)) return { ok: false, error: 'Warna tidak dikenal.' };
+        const owner = m.participants.find((o) => o.id !== id && o.color === color);
+        if (owner) return { ok: false, error: `Warna ini sudah dipakai ${owner.name}.` };
+        p.color = color;
+      }
+      if (pattern !== undefined) {
+        if (!Skins.validPattern(pattern)) return { ok: false, error: 'Motif tidak dikenal.' };
+        p.pattern = pattern;
+      }
+      const tank = m.game.players.get(id);
+      if (tank) {
+        tank.color = p.color;
+        tank.pattern = p.pattern;
+      }
+      return { ok: true };
     };
 
     m.setRounds = function (n) {
@@ -322,6 +355,9 @@
         dash: tank ? Math.round(tank.dashCooldown * 10) / 10 : 0,
         fire: tank ? Math.round(tank.cooldown * 10) / 10 : 0,
         host: humans()[0] ? humans()[0].id === id : false,
+        skin: p ? { color: p.color, pattern: p.pattern } : null,
+        // Warna yang dipakai peserta lain, untuk garasi di HP (nama dipotong supaya kecil).
+        taken: m.participants.filter((o) => o.id !== id).map((o) => [o.color, o.name.slice(0, 2).toUpperCase()]),
       };
     };
 
