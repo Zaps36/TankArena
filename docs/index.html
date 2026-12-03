@@ -11,7 +11,7 @@
     // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
     // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
     (function () {
-      var V = '20261203e';
+      var V = '20261203f';
       window.APP_VERSION = V;
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
@@ -25,9 +25,26 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261203e" />
+  <link rel="stylesheet" href="style.css?v=20261203f" />
   <style>
-    body { display: grid; place-items: center; min-height: 100%; padding: 32px 18px; overflow: hidden; }
+    /* Layar pendek: menu boleh di-scroll supaya tombol tidak pernah keluar layar. */
+    body { display: grid; place-items: center; min-height: 100%; padding: 32px 18px; overflow-x: hidden; overflow-y: auto; }
+    @media (max-height: 760px) {
+      body { padding: 16px 18px; align-items: start; }
+      .mascot { transform: scale(.72); margin-bottom: -14px; }
+      .mascot-shadow { transform: scale(.72); }
+      .title { font-size: clamp(38px, 9vw, 54px) !important; }
+      .tagline { margin: 8px 0 10px !important; }
+      .card { margin-top: 22px !important; padding: 28px 18px 16px !important; }
+      .buttons { gap: 11px !important; }
+      .tips { margin-top: 12px !important; }
+      .footer { margin-top: 14px !important; }
+    }
+    @media (max-height: 560px) {
+      .mascot, .mascot-shadow { display: none; }
+      .title { font-size: clamp(32px, 7vw, 42px) !important; }
+      .tips { display: none !important; }
+    }
     .menu { position: relative; z-index: 1; width: min(420px, 100%); text-align: center; }
     .title { font-size: clamp(54px, 15vw, 84px); }
     .tagline {
@@ -118,7 +135,7 @@
       document.body.style.overflow = 'hidden';
       document.body.style.touchAction = 'none';
       const load = (src) => new Promise((ok) => { const s = document.createElement('script'); s.src = src; s.onload = ok; document.body.appendChild(s); });
-      load('maps.js?v=20261203e').then(() => load('game.js?v=20261203e')).then(() => load('skins.js?v=20261203e')).then(() => load('match.js?v=20261203e')).then(() => load('mapart.js?v=20261203e')).then(() => load('render.js?v=20261203e')).then(() => load('overlay.js?v=20261203e')).then(() => load('touchpad.js?v=20261203e')).then(() => load('solo.js?v=20261203e'));
+      load('maps.js?v=20261203f').then(() => load('game.js?v=20261203f')).then(() => load('skins.js?v=20261203f')).then(() => load('match.js?v=20261203f')).then(() => load('mapart.js?v=20261203f')).then(() => load('render.js?v=20261203f')).then(() => load('overlay.js?v=20261203f')).then(() => load('touchpad.js?v=20261203f')).then(() => load('solo.js?v=20261203f'));
     });
     document.getElementById('back').addEventListener('click', () => location.reload());
   </script>
