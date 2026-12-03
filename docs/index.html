@@ -7,7 +7,25 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Tank Arena</title>
-  <link rel="stylesheet" href="style.css?v=20261127h" />
+  <script>
+    // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
+    // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
+    (function () {
+      var V = '20261127i';
+      window.APP_VERSION = V;
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.v || d.v === V) return;
+          var u = new URL(location.href);
+          if (u.searchParams.get('_v') === d.v) return;
+          u.searchParams.set('_v', d.v);
+          location.replace(u.href);
+        })
+        .catch(function () {});
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=20261127i" />
   <style>
     body { display: grid; place-items: center; min-height: 100%; padding: 32px 18px; overflow: hidden; }
     .menu { position: relative; z-index: 1; width: min(420px, 100%); text-align: center; }
@@ -100,7 +118,7 @@
       document.body.style.overflow = 'hidden';
       document.body.style.touchAction = 'none';
       const load = (src) => new Promise((ok) => { const s = document.createElement('script'); s.src = src; s.onload = ok; document.body.appendChild(s); });
-      load('maps.js?v=20261127h').then(() => load('game.js?v=20261127h')).then(() => load('match.js?v=20261127h')).then(() => load('mapart.js?v=20261127h')).then(() => load('render.js?v=20261127h')).then(() => load('overlay.js?v=20261127h')).then(() => load('touchpad.js?v=20261127h')).then(() => load('solo.js?v=20261127h'));
+      load('maps.js?v=20261127i').then(() => load('game.js?v=20261127i')).then(() => load('match.js?v=20261127i')).then(() => load('mapart.js?v=20261127i')).then(() => load('render.js?v=20261127i')).then(() => load('overlay.js?v=20261127i')).then(() => load('touchpad.js?v=20261127i')).then(() => load('solo.js?v=20261127i'));
     });
     document.getElementById('back').addEventListener('click', () => location.reload());
   </script>

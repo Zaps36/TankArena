@@ -4,7 +4,25 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tank Arena - Layar Utama</title>
-  <link rel="stylesheet" href="style.css?v=20261127h" />
+  <script>
+    // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
+    // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
+    (function () {
+      var V = '20261127i';
+      window.APP_VERSION = V;
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.v || d.v === V) return;
+          var u = new URL(location.href);
+          if (u.searchParams.get('_v') === d.v) return;
+          u.searchParams.set('_v', d.v);
+          location.replace(u.href);
+        })
+        .catch(function () {});
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=20261127i" />
   <style>
     body { overflow: hidden; }
     .layout { position: relative; z-index: 1; display: flex; gap: 22px; align-items: center; justify-content: center; height: 100%; padding: 22px; }
@@ -134,16 +152,16 @@
 
   <div id="toast"><span class="btn yellow" id="toast-text"></span></div>
 
-  <script src="vendor/peerjs.min.js?v=20261127h"></script>
-  <script src="vendor/mqtt.min.js?v=20261127h"></script>
-  <script src="vendor/qrcode-generator.js?v=20261127h"></script>
-  <script src="net.js?v=20261127h"></script>
-  <script src="maps.js?v=20261127h"></script>
-  <script src="game.js?v=20261127h"></script>
-  <script src="match.js?v=20261127h"></script>
-  <script src="mapart.js?v=20261127h"></script>
-  <script src="render.js?v=20261127h"></script>
-  <script src="overlay.js?v=20261127h"></script>
-  <script src="tv.js?v=20261127h"></script>
+  <script src="vendor/peerjs.min.js?v=20261127i"></script>
+  <script src="vendor/mqtt.min.js?v=20261127i"></script>
+  <script src="vendor/qrcode-generator.js?v=20261127i"></script>
+  <script src="net.js?v=20261127i"></script>
+  <script src="maps.js?v=20261127i"></script>
+  <script src="game.js?v=20261127i"></script>
+  <script src="match.js?v=20261127i"></script>
+  <script src="mapart.js?v=20261127i"></script>
+  <script src="render.js?v=20261127i"></script>
+  <script src="overlay.js?v=20261127i"></script>
+  <script src="tv.js?v=20261127i"></script>
 </body>
 </html>

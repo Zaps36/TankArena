@@ -5,7 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#2f7de0" />
   <title>Tank Arena Controller</title>
-  <link rel="stylesheet" href="style.css?v=20261127h" />
+  <script>
+    // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
+    // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
+    (function () {
+      var V = '20261127i';
+      window.APP_VERSION = V;
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.v || d.v === V) return;
+          var u = new URL(location.href);
+          if (u.searchParams.get('_v') === d.v) return;
+          u.searchParams.set('_v', d.v);
+          location.replace(u.href);
+        })
+        .catch(function () {});
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=20261127i" />
   <style>
     html, body { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
     :root { --me: var(--red); }
@@ -118,10 +136,10 @@
     </div></div>
   </div>
 
-  <script src="vendor/peerjs.min.js?v=20261127h"></script>
-  <script src="vendor/mqtt.min.js?v=20261127h"></script>
-  <script src="net.js?v=20261127h"></script>
-  <script src="touchpad.js?v=20261127h"></script>
-  <script src="controller.js?v=20261127h"></script>
+  <script src="vendor/peerjs.min.js?v=20261127i"></script>
+  <script src="vendor/mqtt.min.js?v=20261127i"></script>
+  <script src="net.js?v=20261127i"></script>
+  <script src="touchpad.js?v=20261127i"></script>
+  <script src="controller.js?v=20261127i"></script>
 </body>
 </html>
