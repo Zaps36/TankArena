@@ -11,7 +11,7 @@
     // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
     // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
     (function () {
-      var V = '20261203f';
+      var V = '20261203g';
       window.APP_VERSION = V;
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
@@ -25,7 +25,7 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261203f" />
+  <link rel="stylesheet" href="style.css?v=20261203g" />
   <style>
     /* Layar pendek: menu boleh di-scroll supaya tombol tidak pernah keluar layar. */
     body { display: grid; place-items: center; min-height: 100%; padding: 32px 18px; overflow-x: hidden; overflow-y: auto; }
@@ -40,10 +40,20 @@
       .tips { margin-top: 12px !important; }
       .footer { margin-top: 14px !important; }
     }
+    /* HP mendatar / jendela sangat pendek: judul di kiri, tombol di kanan,
+       supaya ketiga tombol tetap terlihat tanpa scroll. */
     @media (max-height: 560px) {
-      .mascot, .mascot-shadow { display: none; }
-      .title { font-size: clamp(32px, 7vw, 42px) !important; }
-      .tips { display: none !important; }
+      body { padding: 10px 14px; align-items: center; }
+      .mascot, .mascot-shadow, .tips, .footer { display: none !important; }
+      .menu { width: min(760px, 100%); display: flex; align-items: center; gap: 18px; }
+      .menu > .pop-in:first-child { display: none; }
+      .title { font-size: clamp(30px, 6.5vw, 44px) !important; flex: 1; }
+      .tagline { display: none !important; }
+      .card { flex: 1.1; margin-top: 0 !important; padding: 22px 14px 12px !important; }
+      .buttons { gap: 8px !important; }
+      .btn { padding: 9px 12px !important; font-size: 17px !important; }
+      .btn small { font-size: 11px !important; }
+      .btn .icon { font-size: 20px !important; }
     }
     .menu { position: relative; z-index: 1; width: min(420px, 100%); text-align: center; }
     .title { font-size: clamp(54px, 15vw, 84px); }
@@ -135,7 +145,7 @@
       document.body.style.overflow = 'hidden';
       document.body.style.touchAction = 'none';
       const load = (src) => new Promise((ok) => { const s = document.createElement('script'); s.src = src; s.onload = ok; document.body.appendChild(s); });
-      load('maps.js?v=20261203f').then(() => load('game.js?v=20261203f')).then(() => load('skins.js?v=20261203f')).then(() => load('match.js?v=20261203f')).then(() => load('mapart.js?v=20261203f')).then(() => load('render.js?v=20261203f')).then(() => load('overlay.js?v=20261203f')).then(() => load('touchpad.js?v=20261203f')).then(() => load('solo.js?v=20261203f'));
+      load('maps.js?v=20261203g').then(() => load('game.js?v=20261203g')).then(() => load('skins.js?v=20261203g')).then(() => load('match.js?v=20261203g')).then(() => load('mapart.js?v=20261203g')).then(() => load('render.js?v=20261203g')).then(() => load('overlay.js?v=20261203g')).then(() => load('touchpad.js?v=20261203g')).then(() => load('solo.js?v=20261203g'));
     });
     document.getElementById('back').addEventListener('click', () => location.reload());
   </script>
