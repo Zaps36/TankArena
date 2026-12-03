@@ -9,7 +9,7 @@
     // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
     // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
     (function () {
-      var V = '20261203a';
+      var V = '20261203b';
       window.APP_VERSION = V;
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
@@ -23,7 +23,7 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261203a" />
+  <link rel="stylesheet" href="style.css?v=20261203b" />
   <style>
     html, body { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
     :root { --me: var(--red); }
@@ -220,11 +220,11 @@
     </div></div>
   </div>
 
-  <script src="vendor/peerjs.min.js?v=20261203a"></script>
-  <script src="vendor/mqtt.min.js?v=20261203a"></script>
-  <script src="net.js?v=20261203a"></script>
-  <script src="touchpad.js?v=20261203a"></script>
-  <script src="skins.js?v=20261203a"></script>
-  <script src="controller.js?v=20261203a"></script>
+  <script src="vendor/peerjs.min.js?v=20261203b"></script>
+  <script src="vendor/mqtt.min.js?v=20261203b"></script>
+  <script src="net.js?v=20261203b"></script>
+  <script src="touchpad.js?v=20261203b"></script>
+  <script src="skins.js?v=20261203b"></script>
+  <script src="controller.js?v=20261203b"></script>
 </body>
 </html>

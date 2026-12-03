@@ -303,7 +303,7 @@
   function buildPatterns() {
     grPatterns.innerHTML = Skins.PATTERNS.map((pt) => `<button class="gr-mt${pt.id === mySkin.pattern ? ' on' : ''}" data-pattern="${pt.id}"><canvas width="180" height="120"></canvas><span>${pt.name}</span></button>`).join('');
     grPatterns.querySelectorAll('canvas').forEach((cv, i) => {
-      Skins.drawTank(cv.getContext('2d'), 90, 64, 124, mySkin.color, Skins.PATTERNS[i].id, 0, 0, false);
+      Skins.drawSwatch(cv.getContext('2d'), 14, 14, 150, 88, mySkin.color, Skins.PATTERNS[i].id);
     });
   }
 

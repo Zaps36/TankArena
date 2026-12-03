@@ -60,8 +60,8 @@
   // Gambar motif di dalam kotak (x, y, w, h). Pemanggil sudah melakukan clip ke badan tank.
   function paintPattern(ctx, pattern, color, x, y, w, h) {
     if (!pattern || pattern === 'polos') return;
-    const dark = shade(color, -0.28);
-    const light = shade(color, 0.42);
+    const dark = shade(color, -0.36);
+    const light = shade(color, 0.55);
     ctx.save();
     if (pattern === 'garis') {
       ctx.strokeStyle = dark;
@@ -121,6 +121,31 @@
         }
       }
     }
+    ctx.restore();
+  }
+
+  // Pelat contoh motif untuk ubin di garasi: motif terlihat utuh, tidak tertutup kubah tank.
+  function drawSwatch(ctx, x, y, w, h, color, pattern) {
+    const r = Math.min(w, h) * 0.28;
+    ctx.save();
+    ctx.fillStyle = INK;
+    rr(ctx, x + 2, y + 6, w, h, r);
+    ctx.fill();
+    ctx.fillStyle = color;
+    rr(ctx, x, y, w, h, r);
+    ctx.fill();
+    ctx.save();
+    rr(ctx, x, y, w, h, r);
+    ctx.clip();
+    paintPattern(ctx, pattern, color, x, y, w, h);
+    ctx.fillStyle = 'rgba(255, 255, 255, .3)';
+    rr(ctx, x + w * 0.12, y + h * 0.12, w * 0.5, h * 0.14, h * 0.07);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(3, w * 0.035);
+    rr(ctx, x, y, w, h, r);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -206,6 +231,6 @@
     ctx.restore();
   }
 
-  root.TankSkins = { PALETTE, PATTERNS, validColor, validPattern, paintPattern, drawTank, shade };
+  root.TankSkins = { PALETTE, PATTERNS, validColor, validPattern, paintPattern, drawTank, drawSwatch, shade };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.TankSkins;
 })(typeof window !== 'undefined' ? window : globalThis);
