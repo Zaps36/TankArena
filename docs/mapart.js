@@ -1129,10 +1129,11 @@
     if (map.id === 'neon') {
       const layers = neonGlowLayers(map);
       ctx.save();
-      ctx.globalAlpha = 0.25 + Math.max(0, Math.sin(t * 2)) * 0.55;
-      ctx.drawImage(layers[0], 0, 0);
-      ctx.globalAlpha = 0.25 + Math.max(0, Math.sin(t * 2 + Math.PI * 0.6)) * 0.55;
-      ctx.drawImage(layers[1], 0, 0);
+      for (let group = 0; group < 2; group++) {
+        ctx.globalAlpha = 0.25 + Math.max(0, Math.sin(t * 2 + group * Math.PI * 0.6)) * 0.55;
+        // Tempel hanya area di sekitar dinding, bukan seluruh layar.
+        for (const [x, y, w, h] of layers.rects[group]) ctx.drawImage(layers[group], x, y, w, h, x, y, w, h);
+      }
       ctx.restore();
     }
 
@@ -1191,6 +1192,15 @@
       });
       return c;
     });
+    // Area tempel per kelompok: kotak dinding + ruang cahaya blur.
+    const PAD = 30;
+    layers.rects = [0, 1].map((group) => map.obstacles
+      .filter((o, i) => i % 2 === group)
+      .map((o) => {
+        const x = Math.max(0, Math.floor(o.x - PAD));
+        const y = Math.max(0, Math.floor(o.y - PAD));
+        return [x, y, Math.min(W, Math.ceil(o.x + o.w + PAD)) - x, Math.min(H, Math.ceil(o.y + o.h + PAD)) - y];
+      }));
     glowCache.set(map.id, layers);
     return layers;
   }
