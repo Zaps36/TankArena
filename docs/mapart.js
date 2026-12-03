@@ -1123,19 +1123,16 @@
       }
     }
 
-    // Dinding neon berdenyut.
+    // Dinding neon berdenyut. Glow (shadowBlur) sangat berat kalau digambar tiap frame,
+    // jadi digambar sekali ke dua lapisan cache (cyan dan pink), lalu tiap frame
+    // lapisan itu hanya ditempel dengan transparansi yang berdenyut bergantian.
     if (map.id === 'neon') {
+      const layers = neonGlowLayers(map);
       ctx.save();
-      map.obstacles.forEach((o, i) => {
-        const color = i % 2 === 0 ? '#3ff0ff' : '#ff4fd8';
-        ctx.globalAlpha = 0.25 + Math.max(0, Math.sin(t * 2 + i * 0.9)) * 0.55;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 22;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 3;
-        rr(ctx, o.x - 2, o.y - 2, o.w + 4, o.h + 4, 7);
-        ctx.stroke();
-      });
+      ctx.globalAlpha = 0.25 + Math.max(0, Math.sin(t * 2)) * 0.55;
+      ctx.drawImage(layers[0], 0, 0);
+      ctx.globalAlpha = 0.25 + Math.max(0, Math.sin(t * 2 + Math.PI * 0.6)) * 0.55;
+      ctx.drawImage(layers[1], 0, 0);
       ctx.restore();
     }
 
@@ -1171,6 +1168,31 @@
         ctx.restore();
       }
     });
+  }
+
+  // Dua lapisan glow neon yang digambar sekali per peta.
+  const glowCache = new Map();
+  function neonGlowLayers(map) {
+    if (glowCache.has(map.id)) return glowCache.get(map.id);
+    const layers = [0, 1].map((group) => {
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const g = c.getContext('2d');
+      const color = group === 0 ? '#3ff0ff' : '#ff4fd8';
+      g.shadowColor = color;
+      g.shadowBlur = 22;
+      g.strokeStyle = color;
+      g.lineWidth = 3;
+      map.obstacles.forEach((o, i) => {
+        if (i % 2 !== group) return;
+        rr(g, o.x - 2, o.y - 2, o.w + 4, o.h + 4, 7);
+        g.stroke();
+      });
+      return c;
+    });
+    glowCache.set(map.id, layers);
+    return layers;
   }
 
   // Rintangan bergerak (mesin press).
