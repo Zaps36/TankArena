@@ -205,6 +205,7 @@ html, body {
   touch-action: none;
 }
 .stick::after {
+  /* Label stik: rata tengah di stik, tapi tidak boleh terpotong tepi layar. */
   content: attr(data-label); position: absolute; left: 50%; bottom: -28px; transform: translateX(-50%);
   font-family: var(--font-title); font-size: 13px; color: #fff; letter-spacing: 1px;
   -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; white-space: nowrap; pointer-events: none;

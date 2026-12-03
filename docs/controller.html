@@ -9,7 +9,7 @@
     // Cek versi: GitHub Pages menyimpan HTML di cache browser sampai 10 menit.
     // Kalau ada versi lebih baru, muat ulang halaman dengan alamat baru (melewati cache).
     (function () {
-      var V = '20261203d';
+      var V = '20261203e';
       window.APP_VERSION = V;
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
@@ -23,7 +23,7 @@
         .catch(function () {});
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=20261203d" />
+  <link rel="stylesheet" href="style.css?v=20261203e" />
   <style>
     html, body { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
     :root { --me: var(--red); }
@@ -208,7 +208,7 @@
 
     <div class="pad">
       <div class="stick move" id="left" data-label="JALAN"><div class="knob" id="left-knob"></div></div>
-      <div class="stick attack" id="attack" data-label="GESER BIDIK · KETUK AUTO"><div class="knob" id="attack-knob"></div></div>
+      <div class="stick attack" id="attack" data-label="SERANG"><div class="knob" id="attack-knob"></div></div>
       <svg class="dash-arc" id="dash" role="button" aria-label="Dash"></svg>
     </div>
 
@@ -220,11 +220,11 @@
     </div></div>
   </div>
 
-  <script src="vendor/peerjs.min.js?v=20261203d"></script>
-  <script src="vendor/mqtt.min.js?v=20261203d"></script>
-  <script src="net.js?v=20261203d"></script>
-  <script src="touchpad.js?v=20261203d"></script>
-  <script src="skins.js?v=20261203d"></script>
-  <script src="controller.js?v=20261203d"></script>
+  <script src="vendor/peerjs.min.js?v=20261203e"></script>
+  <script src="vendor/mqtt.min.js?v=20261203e"></script>
+  <script src="net.js?v=20261203e"></script>
+  <script src="touchpad.js?v=20261203e"></script>
+  <script src="skins.js?v=20261203e"></script>
+  <script src="controller.js?v=20261203e"></script>
 </body>
 </html>

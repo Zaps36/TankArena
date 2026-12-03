@@ -218,9 +218,11 @@
     lobbyEl.style.display = s.phase === 'lobby' ? 'block' : 'none';
     if (s.phase === 'lobby') {
       lobbyHost.style.display = s.host ? 'block' : 'none';
-      lobbyText.textContent = s.host
-        ? `Kamu host. Pilih ronde lalu mulai (${s.players} pemain). Sambil nunggu, coba latihan tembak!`
-        : 'Menunggu host memulai game... Sambil nunggu, coba latihan tembak!';
+      // Petunjuk kontrol ikut di sini karena label stik dibuat pendek agar tidak terpotong.
+      lobbyText.innerHTML = (s.host
+        ? `Kamu host. Pilih ronde lalu mulai (${s.players} pemain).`
+        : 'Menunggu host memulai game...')
+        + '<br><b>SERANG:</b> geser untuk bidik, lepas untuk tembak. Ketuk = tembak otomatis.';
       lobbyEl.querySelectorAll('.seg').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === s.rounds));
     }
 
